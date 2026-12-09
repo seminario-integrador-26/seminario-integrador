@@ -122,8 +122,8 @@ class MapaTest extends TestCase
 
     public function test_excluye_los_pm_sin_coordenadas_y_los_cuenta_aparte(): void
     {
-        $sinRelevar = PuntoMonitoreo::factory()->delTipo('alarma')->create([
-            'codigo' => 'PM-A-001', 'latitud' => null, 'longitud' => null,
+        $sinRelevar = PuntoMonitoreo::factory()->delTipo('provincial')->create([
+            'codigo' => 'PM-P-999', 'latitud' => null, 'longitud' => null,
         ]);
         $this->evento($this->robo, $this->plaza);
         $this->evento($this->robo, $sinRelevar);

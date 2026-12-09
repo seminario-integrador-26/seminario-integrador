@@ -4,6 +4,7 @@ namespace App\Http\Requests\Concerns;
 
 use App\Models\Evento;
 use App\Models\TipoEvento;
+use App\Models\TipoPuntoMonitoreo;
 use App\Services\LibroGuardiaService;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -51,7 +52,13 @@ trait ValidaDatosDeEvento
             ],
             'fecha' => ['required', 'date_format:Y-m-d'],
             'hora' => ['required', 'date_format:H:i:s'],
-            'punto_monitoreo_id' => ['nullable', 'integer', 'exists:puntos_monitoreo,id'],
+            // Solo PMs de un tipo activo (las alarmas comunitarias están ocultas).
+            'punto_monitoreo_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('puntos_monitoreo', 'id')
+                    ->where(fn ($q) => $q->whereIn('tipo_punto_monitoreo_id', TipoPuntoMonitoreo::idsActivos())),
+            ],
             // Regla de negocio 3: si el tipo exige ubicación, va un PM o, sin
             // PM, barrio y dirección. Con PM el barrio sale del PM y la
             // dirección es opcional (la novedad suele no estar justo en la cámara).

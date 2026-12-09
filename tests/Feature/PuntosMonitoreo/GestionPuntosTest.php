@@ -162,7 +162,7 @@ class GestionPuntosTest extends TestCase
             "\u{FEFF}codigo,nombre,tipo,barrio,descripcion,latitud,longitud\n"
             ."PM-M-001,Plaza Centenario,Municipal,Centro,Domo,-32.4075,-63.2403\n"
             ."PM-P-001,Ruta 9 y Av. Perón,provincial,,,-32.3900,-63.2700\n"
-            ."PM-A-002,Pasaje Ñandubay,alarma,Centro,,,\n"
+            ."PM-P-002,Pasaje Ñandubay,provincial,Centro,,,\n"
         );
 
         $this->actingAs($this->admin)
@@ -171,10 +171,28 @@ class GestionPuntosTest extends TestCase
 
         $this->assertDatabaseCount('puntos_monitoreo', 3);
         $this->assertDatabaseHas('puntos_monitoreo', ['codigo' => 'PM-M-001', 'nombre' => 'Plaza Centenario', 'tipo_punto_monitoreo_id' => $this->tipo('municipal')]);
-        $this->assertDatabaseHas('puntos_monitoreo', ['codigo' => 'PM-A-002', 'nombre' => 'Pasaje Ñandubay', 'latitud' => null, 'tipo_punto_monitoreo_id' => $this->tipo('alarma')]);
+        $this->assertDatabaseHas('puntos_monitoreo', ['codigo' => 'PM-P-002', 'nombre' => 'Pasaje Ñandubay', 'latitud' => null, 'tipo_punto_monitoreo_id' => $this->tipo('provincial')]);
         // El barrio se crea una sola vez y se comparte.
         $this->assertSame(1, Barrio::where('nombre', 'Centro')->count());
         $this->assertDatabaseHas('auditoria_accesos', ['evento' => AuditoriaAcceso::EVENTO_PM_IMPORT]);
+    }
+
+    /**
+     * Alarmas comunitarias: fuera del alcance (2026-12-09); no se ven ni se cargan.
+     */
+    public function test_las_alarmas_comunitarias_quedan_ocultas_y_no_se_importan(): void
+    {
+        $oculta = PuntoMonitoreo::factory()->delTipo('alarma')->create(['codigo' => 'PM-A-001']);
+
+        $this->assertNull(PuntoMonitoreo::find($oculta->id));
+        $this->actingAs($this->admin)
+            ->get(route('puntos.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('tiposPunto', fn ($t) => ! collect($t)->contains('codigo', 'alarma')));
+
+        $this->actingAs($this->admin)
+            ->post(route('puntos.importar'), ['archivo' => $this->csv("codigo,nombre,tipo\nPM-A-002,Pasaje,alarma\n")])
+            ->assertSessionHas('error');
+        $this->assertDatabaseMissing('puntos_monitoreo', ['codigo' => 'PM-A-002']);
     }
 
     public function test_acepta_punto_y_coma_coma_decimal_y_encabezados_alternativos(): void

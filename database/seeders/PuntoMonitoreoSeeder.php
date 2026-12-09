@@ -53,7 +53,7 @@ class PuntoMonitoreoSeeder extends Seeder
         // así que no se pisan los PMs ya cargados (el Administrador de sistema
         // puede haberles asignado barrio/cuadrante). Solo se reemplazan los
         // placeholder que generaba la versión anterior de este seeder.
-        $existentes = PuntoMonitoreo::where('nombre', 'not like', self::MARCA_PLACEHOLDER)->pluck('codigo')->flip();
+        $existentes = PuntoMonitoreo::withoutGlobalScope('tipo_activo')->where('nombre', 'not like', self::MARCA_PLACEHOLDER)->pluck('codigo')->flip();
         $nuevos = array_values(array_filter(
             $this->leerCsv($csv, $tipos),
             fn (array $f) => ! isset($existentes[$f['codigo']]),

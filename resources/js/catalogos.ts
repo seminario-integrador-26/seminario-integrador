@@ -26,7 +26,7 @@ export const colorTipoPunto = (codigo: string | null | undefined) =>
 export const TIPOS_PUNTO = [
     ['municipal', 'Municipal'],
     ['provincial', 'Provincial (policial)'],
-    ['alarma', 'Alarma'],
+    // Alarmas comunitarias: fuera del alcance (2026-12-09), tipo inactivo.
 ] as const;
 
 export const colorGrupo = (codigo: string) => COLOR_GRUPO[codigo] ?? '#94A3B8';

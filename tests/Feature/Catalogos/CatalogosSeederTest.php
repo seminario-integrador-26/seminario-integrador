@@ -50,12 +50,15 @@ class CatalogosSeederTest extends TestCase
     {
         $this->seed(PuntoMonitoreoSeeder::class);
 
-        $this->assertSame(498, PuntoMonitoreo::count());
+        // Las 63 alarmas comunitarias se cargan pero quedan ocultas (tipo inactivo).
+        $this->assertSame(498, PuntoMonitoreo::withoutGlobalScope('tipo_activo')->count());
+        $this->assertSame(435, PuntoMonitoreo::count());
 
         $pm = PuntoMonitoreo::where('codigo', 'PM-M-001')->with(['tipoPuntoMonitoreo', 'barrio'])->first();
         $this->assertSame('municipal', $pm->tipoPuntoMonitoreo->codigo);
         $this->assertSame('Almirante Brown', $pm->barrio->nombre);
-        $this->assertSame('alarma', PuntoMonitoreo::where('codigo', 'PM-A-001')->first()->tipoPuntoMonitoreo->codigo);
+        $this->assertNull(PuntoMonitoreo::where('codigo', 'PM-A-001')->first());
+        $this->assertSame('alarma', PuntoMonitoreo::withoutGlobalScope('tipo_activo')->where('codigo', 'PM-A-001')->first()->tipoPuntoMonitoreo->codigo);
     }
 
     public function test_resembrar_no_pisa_el_barrio_asignado_a_mano(): void
@@ -66,7 +69,7 @@ class CatalogosSeederTest extends TestCase
 
         $this->seed(PuntoMonitoreoSeeder::class);
 
-        $this->assertSame(498, PuntoMonitoreo::count());
+        $this->assertSame(498, PuntoMonitoreo::withoutGlobalScope('tipo_activo')->count());
         $this->assertSame($otro->id, PuntoMonitoreo::where('codigo', 'PM-M-001')->value('barrio_id'));
     }
 

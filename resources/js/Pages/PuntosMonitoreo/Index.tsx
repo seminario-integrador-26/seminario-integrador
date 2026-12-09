@@ -147,7 +147,7 @@ export default function Index({ puntos, filtros, resumen, mapa, tiposPunto, barr
                                 <span className="font-mono text-white">codigo, nombre, tipo</span>{' '}
                                 y opcionalmente{' '}
                                 <span className="font-mono text-white">barrio, cuadrante, descripcion, latitud, longitud</span>.
-                                El tipo es municipal, provincial o alarma; los
+                                El tipo es municipal o provincial; los
                                 barrios y cuadrantes nuevos se crean solos.
                                 Los códigos que ya existen se actualizan. Si una
                                 fila tiene errores no se importa nada.
@@ -264,7 +264,7 @@ export default function Index({ puntos, filtros, resumen, mapa, tiposPunto, barr
                                         <Accion icono="editar" etiqueta={`Editar ${p.codigo}`} href={route('puntos.edit', p.id)} />
                                         <Accion
                                             icono="eliminar"
-                                            etiqueta={p.eventos_count === 0 ? `Eliminar ${p.codigo}` : 'Tiene eventos: no se puede eliminar'}
+                                            etiqueta={p.eventos_count === 0 ? `Eliminar ${p.codigo}` : 'Tiene novedades: no se puede eliminar'}
                                             variante="peligro"
                                             disabled={p.eventos_count > 0}
                                             onClick={() => setPorEliminar(p)}

@@ -107,7 +107,7 @@ class EstadisticasTest extends TestCase
         $e = app(EstadisticaService::class)->mensual(2026, 10);
 
         $this->assertSame(
-            ['municipal' => 2, 'provincial' => 1, 'alarma' => 0],
+            ['municipal' => 2, 'provincial' => 1],
             collect($e['por_tipo_punto'])->pluck('cantidad', 'clave')->all(),
         );
         $this->assertSame(2, $e['por_punto']['puntos_con_eventos']);

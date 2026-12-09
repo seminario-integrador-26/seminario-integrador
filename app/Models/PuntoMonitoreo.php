@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\PuntoMonitoreoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,6 +34,19 @@ class PuntoMonitoreo extends Model
     ];
 
     protected $table = 'puntos_monitoreo';
+
+    /**
+     * Los PMs de un tipo inactivo (alarmas comunitarias) no se ven en ningún
+     * lado: selectores, mapas, ABM ni relaciones. Las consultas con join
+     * directo a la tabla filtran aparte con TipoPuntoMonitoreo::idsActivos().
+     */
+    protected static function booted(): void
+    {
+        static::addGlobalScope('tipo_activo', fn (Builder $q) => $q->whereIn(
+            $q->qualifyColumn('tipo_punto_monitoreo_id'),
+            TipoPuntoMonitoreo::idsActivos(),
+        ));
+    }
 
     protected function casts(): array
     {
@@ -64,7 +78,7 @@ class PuntoMonitoreo extends Model
 
     /**
      * PMs aplanados para los mapas y selectores de la UI.
-     * `tipo` es el código de TipoPuntoMonitoreo (municipal | provincial | alarma).
+     * `tipo` es el código de TipoPuntoMonitoreo (municipal | provincial).
      *
      * @return Collection<int, array{id: int, codigo: string, nombre: string, tipo: string, barrio: ?string, latitud: ?float, longitud: ?float}>
      */

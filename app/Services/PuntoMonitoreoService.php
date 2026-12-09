@@ -49,7 +49,7 @@ class PuntoMonitoreoService
         return [
             'codigo' => ['required', 'string', 'max:30', Rule::unique('puntos_monitoreo', 'codigo')->ignore($ignorarId)],
             'nombre' => ['required', 'string', 'max:255'],
-            'tipo_punto_monitoreo_id' => ['required', 'integer', 'exists:tipos_punto_monitoreo,id'],
+            'tipo_punto_monitoreo_id' => ['required', 'integer', Rule::exists('tipos_punto_monitoreo', 'id')->where('activo', true)],
             'barrio_id' => ['nullable', 'integer', 'exists:barrios,id'],
             'cuadrante_id' => ['nullable', 'integer', 'exists:cuadrantes,id'],
             'descripcion' => ['nullable', 'string', 'max:500'],

@@ -173,7 +173,7 @@ export default function Form({ punto, tiposPunto, barrios, cuadrantes, limites }
                             <TextInput
                                 id="descripcion"
                                 className="mt-1 block w-full"
-                                placeholder="Ej.: domo, identificador de la alarma"
+                                placeholder="Ej.: domo, cámara fija"
                                 value={data.descripcion ?? ''}
                                 onChange={(e) => setData('descripcion', e.target.value)}
                             />

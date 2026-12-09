@@ -444,13 +444,6 @@ export default function Index({ filtros, densidad, eventos, puntos, tipos, categ
                                 />
                                 PM provincial (policial)
                             </p>
-                            <p className="flex items-center gap-2">
-                                <span
-                                    className="inline-block h-3 w-3 rounded-full border-2"
-                                    style={{ borderColor: colorTipoPunto('alarma'), backgroundColor: `${colorTipoPunto('alarma')}80` }}
-                                />
-                                Alarma comunitaria
-                            </p>
                             <p className="text-atalaya-text-dim">
                                 El tamaño del círculo indica la cantidad de
                                 novedades. Clic en una zona o en un punto para

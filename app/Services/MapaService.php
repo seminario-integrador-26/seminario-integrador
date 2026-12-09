@@ -70,6 +70,7 @@ class MapaService
 
         $puntos = $conPunto()
             ->join('tipos_punto_monitoreo', 'tipos_punto_monitoreo.id', '=', 'puntos_monitoreo.tipo_punto_monitoreo_id')
+            ->where('tipos_punto_monitoreo.activo', true)
             // Sin coordenadas, (float) null daría 0 y el PM aparecería en (0, 0).
             ->whereNotNull('puntos_monitoreo.latitud')
             ->whereNotNull('puntos_monitoreo.longitud')
@@ -93,7 +94,7 @@ class MapaService
                 'id' => $p->id,
                 'codigo' => $p->codigo,
                 'nombre' => $p->nombre,
-                // Código de TipoPuntoMonitoreo (municipal | provincial | alarma).
+                // Código de TipoPuntoMonitoreo (municipal | provincial).
                 'tipo' => $p->tipo,
                 'tipo_nombre' => $p->tipo_nombre,
                 'latitud' => (float) $p->latitud,
@@ -128,6 +129,7 @@ class MapaService
         $consulta = fn () => $this->cuantificables($filtros, $periodo)
             ->join('puntos_monitoreo', 'puntos_monitoreo.id', '=', 'eventos.punto_monitoreo_id')
             ->join('tipos_punto_monitoreo', 'tipos_punto_monitoreo.id', '=', 'puntos_monitoreo.tipo_punto_monitoreo_id')
+            ->where('tipos_punto_monitoreo.activo', true)
             ->whereNotNull('puntos_monitoreo.latitud')
             ->whereNotNull('puntos_monitoreo.longitud');
 
@@ -163,7 +165,7 @@ class MapaService
                     'descripcion' => $e->descripcion,
                     'punto_id' => $e->punto_id,
                     'punto' => "{$e->punto_codigo} — {$e->punto_nombre}",
-                    // municipal | provincial | alarma: elige la forma del marcador.
+                    // municipal | provincial: elige la forma del marcador.
                     'tipo_punto' => $e->tipo_punto,
                     'latitud' => (float) $e->latitud,
                     'longitud' => (float) $e->longitud,

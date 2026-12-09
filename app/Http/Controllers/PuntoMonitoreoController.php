@@ -166,7 +166,7 @@ class PuntoMonitoreoController extends Controller
     private function catalogos(): array
     {
         return [
-            'tiposPunto' => TipoPuntoMonitoreo::orderBy('id')->get(['id', 'codigo', 'nombre']),
+            'tiposPunto' => TipoPuntoMonitoreo::where('activo', true)->orderBy('id')->get(['id', 'codigo', 'nombre']),
             'barrios' => Barrio::orderBy('nombre')->get(['id', 'nombre']),
             'cuadrantes' => Cuadrante::orderBy('nombre')->get(['id', 'nombre']),
         ];

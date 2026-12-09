@@ -126,7 +126,7 @@ abstract class CalculadorEstadistica implements EstadisticaCalculadorInterface
     }
 
     /**
-     * RN11: por tipo de PM — municipal, provincial, alarma (solo eventos con ubicación).
+     * RN11: por tipo de PM activo — municipal, provincial (solo eventos con ubicación).
      *
      * @return list<array{clave: string, nombre: string, cantidad: int}>
      */
@@ -135,6 +135,7 @@ abstract class CalculadorEstadistica implements EstadisticaCalculadorInterface
         $conteo = $this->cuantificables($desde, $hasta)
             ->join('puntos_monitoreo', 'puntos_monitoreo.id', '=', 'eventos.punto_monitoreo_id')
             ->join('tipos_punto_monitoreo', 'tipos_punto_monitoreo.id', '=', 'puntos_monitoreo.tipo_punto_monitoreo_id')
+            ->where('tipos_punto_monitoreo.activo', true)
             ->groupBy('tipos_punto_monitoreo.codigo')
             ->selectRaw('tipos_punto_monitoreo.codigo as clave, count(*) as cantidad')
             ->pluck('cantidad', 'clave');
@@ -158,7 +159,8 @@ abstract class CalculadorEstadistica implements EstadisticaCalculadorInterface
     {
         $consulta = fn () => $this->cuantificables($desde, $hasta)
             ->join('puntos_monitoreo', 'puntos_monitoreo.id', '=', 'eventos.punto_monitoreo_id')
-            ->join('tipos_punto_monitoreo', 'tipos_punto_monitoreo.id', '=', 'puntos_monitoreo.tipo_punto_monitoreo_id');
+            ->join('tipos_punto_monitoreo', 'tipos_punto_monitoreo.id', '=', 'puntos_monitoreo.tipo_punto_monitoreo_id')
+            ->where('tipos_punto_monitoreo.activo', true);
 
         return [
             'puntos_con_eventos' => $consulta()->distinct()->count('eventos.punto_monitoreo_id'),
