@@ -14,7 +14,16 @@ a mano, sistema de conteo, WhatsApp) por un único registro centralizado.
 **Vocabulario (decisión 2026-10-28).** En todo texto visible (UI, PDF,
 exportaciones, notificaciones, mensajes de validación) se dice **Novedad**,
 nunca "evento" ni "hecho". En el código, la base y la API pública sigue siendo
-`Evento` / `eventos`.
+`Evento` / `eventos`. Las URLs web también dicen `/novedades` (decisión
+2026-12-09; los nombres de ruta siguen `eventos.*` y `/eventos` redirige).
+
+**Alarmas comunitarias fuera de alcance (decisión 2026-12-09).** Su tipo de PM
+queda inactivo (`tipos_punto_monitoreo.activo`) y sus PMs no se ven en ningún
+lado (global scope `tipo_activo` en `PuntoMonitoreo`; los joins directos
+filtran por `activo`). Los datos se conservan.
+
+**Panel (decisión 2026-12-09).** Muestra las novedades de los últimos N días
+(parámetro `panel_dias`, 14 por defecto), no solo las del turno vigente.
 
 ## Usuarios (tres roles)
 

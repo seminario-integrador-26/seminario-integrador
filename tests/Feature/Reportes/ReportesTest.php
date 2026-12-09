@@ -286,7 +286,7 @@ class ReportesTest extends TestCase
     public function test_no_acepta_otros_formatos(): void
     {
         $this->actingAs($this->administrativo)
-            ->get('/reportes/eventos.csv')
+            ->get('/reportes/novedades.csv')
             ->assertNotFound();
     }
 

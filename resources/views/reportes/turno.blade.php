@@ -11,7 +11,7 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <title>Libro de guardia #{{ $turno['id'] }}</title>
+    <title>Reporte de Novedades · Libro de guardia #{{ $turno['id'] }}</title>
     <style>
         @page { margin: 28mm 16mm 22mm 16mm; }
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 9pt; color: #1f2937; }
@@ -47,8 +47,8 @@
                     @endif
                 </td>
                 <td>
-                    <h1>Libro de Guardia - Centro de Monitoreo Urbano</h1>
-                    <div class="subtitulo">Apertura #{{ $turno['id'] }} · {{ $turno['fecha'] }} · {{ $turno['inicio'] }} a {{ $turno['fin'] }} hs</div>
+                    <h1>Reporte de Novedades - Centro de Monitoreo Urbano</h1>
+                    <div class="subtitulo">Libro de guardia · Apertura #{{ $turno['id'] }} · {{ $turno['fecha'] }} · {{ $turno['inicio'] }} a {{ $turno['fin'] }} hs</div>
                 </td>
             </tr>
         </table>
