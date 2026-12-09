@@ -4,13 +4,14 @@ namespace App\Services;
 
 use App\Models\Evento;
 use App\Models\GrupoEvento;
+use App\Models\Parametro;
 use App\Models\PuntoMonitoreo;
 use App\Models\TipoEvento;
 use Illuminate\Support\Collection;
 
 /**
  * Datos de la consola táctica (Dashboard): estado del turno vigente, feed de
- * eventos y capa cartográfica.
+ * novedades de los últimos días y capa cartográfica.
  *
  * SINGLE RESPONSIBILITY: sólo arma la foto de situación para la UI; no registra
  * ni modifica nada. Las estadísticas mensuales/anuales (RN-07) van aparte, en
@@ -18,11 +19,6 @@ use Illuminate\Support\Collection;
  */
 class DashboardService
 {
-    /**
-     * Cantidad de eventos a mostrar cuando no hay ningún turno abierto.
-     */
-    private const EVENTOS_SIN_TURNO = 20;
-
     public function __construct(private readonly LibroGuardiaService $libro) {}
 
     /**
@@ -59,16 +55,25 @@ class DashboardService
     }
 
     /**
-     * Eventos desde la apertura vigente (o los últimos registrados si no hay
-     * turno abierto), del más reciente al más antiguo, ya aplanados para la UI.
+     * Novedades de los últimos N días (parámetro PANEL_DIAS), del más reciente
+     * al más antiguo, ya aplanadas para la UI. No se limita al turno vigente:
+     * cada turno consulta el libro de guardia completo (pedido 2026-12-09).
+     * Si el turno vigente empezó antes de esa ventana, se incluye entero.
+     * `en_turno` marca las del turno vigente.
      *
      * @return array<int, array<string, mixed>>
      */
-    public function eventosDelTurno(?Evento $apertura): array
+    public function eventosRecientes(?Evento $apertura): array
     {
         $constancias = TipoEvento::constanciaIds();
+        $desde = now()->subDays(Parametro::valor(Parametro::PANEL_DIAS))->startOfDay();
 
-        return ($apertura ? $this->libro->eventosDe($apertura) : Evento::vigentes()->limit(self::EVENTOS_SIN_TURNO))
+        if ($apertura && $apertura->fecha_hora->lt($desde)) {
+            $desde = $apertura->fecha_hora;
+        }
+
+        return Evento::vigentes()
+            ->where('fecha_hora', '>=', $desde)
             ->with([
                 'tipoEvento:id,nombre,grupo_evento_id,es_cuantificable',
                 'tipoEvento.grupoEvento:id,nombre',
@@ -94,6 +99,7 @@ class DashboardService
                 'hora' => $e->fecha_hora->format('H:i:s'),
                 'descripcion' => $e->descripcion,
                 'autor' => $e->usuario?->name,
+                'en_turno' => $apertura !== null && $e->fecha_hora->gte($apertura->fecha_hora),
             ])
             ->all();
     }

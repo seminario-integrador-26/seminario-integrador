@@ -3,6 +3,7 @@
 namespace Tests\Feature\Dashboard;
 
 use App\Models\Evento;
+use App\Models\Parametro;
 use App\Models\PuntoMonitoreo;
 use App\Models\TipoEvento;
 use App\Models\User;
@@ -89,10 +90,15 @@ class ConsolaTacticaTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('turno', null));
     }
 
-    public function test_el_feed_trae_los_eventos_desde_la_apertura_vigente(): void
+    /**
+     * El Panel muestra todo el libro de guardia reciente (últimos 14 días por
+     * defecto), no solo el turno vigente; `en_turno` marca las del turno.
+     */
+    public function test_el_feed_trae_las_novedades_de_los_ultimos_dias_y_no_solo_del_turno(): void
     {
+        $this->evento('2026-10-08 23:00:00'); // fuera de la ventana de 14 días
         $this->interno(TipoEvento::APERTURA_TURNO, '2026-10-22 22:00:00');
-        $this->evento('2026-10-23 01:00:00');
+        $deOtroTurno = $this->evento('2026-10-23 01:00:00');
         $this->interno(TipoEvento::CIERRE_TURNO, '2026-10-23 05:59:00');
 
         $apertura = $this->interno(TipoEvento::APERTURA_TURNO, '2026-10-23 06:00:00');
@@ -102,14 +108,30 @@ class ConsolaTacticaTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->has('eventos', 2)
+                ->where('diasPanel', 14)
+                ->has('eventos', 5)
                 ->where('eventos.0.id', $delTurno->id)
+                ->where('eventos.0.en_turno', true)
                 ->where('eventos.1.id', $apertura->id)
+                ->where('eventos.1.en_turno', true)
+                ->where('eventos.3.id', $deOtroTurno->id)
+                ->where('eventos.3.en_turno', false)
                 ->missing('eventos.0.turno_id')
             );
     }
 
-    public function test_sin_turno_vigente_el_feed_trae_los_ultimos_eventos(): void
+    public function test_la_ventana_del_panel_es_configurable(): void
+    {
+        Parametro::create(['clave' => Parametro::PANEL_DIAS, 'valor' => 1]);
+        $this->evento('2026-10-21 23:00:00');
+        $this->evento('2026-10-22 09:00:00');
+
+        $this->actingAs($this->supervisor)
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page->where('diasPanel', 1)->has('eventos', 1));
+    }
+
+    public function test_sin_turno_vigente_el_feed_trae_las_ultimas_novedades(): void
     {
         $this->evento('2026-10-23 08:00:00');
         $this->evento('2026-10-23 09:00:00');
@@ -118,7 +140,8 @@ class ConsolaTacticaTest extends TestCase
             ->get(route('dashboard'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('turno', null)
-                ->has('eventos', 2));
+                ->has('eventos', 2)
+                ->where('eventos.0.en_turno', false));
     }
 
     /**

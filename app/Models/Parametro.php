@@ -26,6 +26,8 @@ class Parametro extends Model
 
     public const REFRESCO_DASHBOARDS = 'refresco_dashboards';
 
+    public const PANEL_DIAS = 'panel_dias';
+
     public const NOTIF_REINTENTOS = 'notificacion_reintentos';
 
     public const NOTIF_INTERVALO = 'notificacion_intervalo';
@@ -53,6 +55,11 @@ class Parametro extends Model
             'grupo' => 'Dashboards', 'etiqueta' => 'Intervalo de actualización de dashboards', 'unidad' => 'segundos',
             'defecto' => 60, 'min' => 15, 'max' => 3600,
             'ayuda' => 'Cada cuánto se refrescan los datos de la sección Análisis.',
+        ],
+        self::PANEL_DIAS => [
+            'grupo' => 'Dashboards', 'etiqueta' => 'Novedades visibles en el Panel', 'unidad' => 'días',
+            'defecto' => 14, 'min' => 1, 'max' => 90,
+            'ayuda' => 'El Panel muestra las novedades de los últimos N días, no solo las del turno: cada turno consulta el libro de guardia completo.',
         ],
         self::NOTIF_REINTENTOS => [
             'grupo' => 'Notificaciones WhatsApp', 'etiqueta' => 'Reintentos de notificación', 'unidad' => 'reintentos',

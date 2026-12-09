@@ -50,7 +50,7 @@ export interface PuntoMapa {
 /** PM con coordenadas: el único que se puede dibujar en un mapa. */
 export type PuntoConCoordenadas = PuntoMapa & { latitud: number; longitud: number };
 
-/** Evento del feed del Panel (DashboardService::eventosDelTurno). */
+/** Novedad del feed del Panel (DashboardService::eventosRecientes). */
 export interface EventoPanel {
     id: number;
     /** AT-<año>-<id con 4 dígitos> */
@@ -71,6 +71,8 @@ export interface EventoPanel {
     hora: string;
     descripcion: string | null;
     autor: string | null;
+    /** Registrada desde la apertura del turno vigente. */
+    en_turno: boolean;
 }
 
 /** codigo => nombre (GrupoEvento::opciones, TipoPuntoMonitoreo::opciones). */

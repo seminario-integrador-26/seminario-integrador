@@ -45,6 +45,7 @@ class ParametrosTest extends TestCase
             Parametro::LOGIN_MAX_INTENTOS => 3,
             Parametro::BLOQUEO_MINUTOS => 15,
             Parametro::REFRESCO_DASHBOARDS => 60,
+            Parametro::PANEL_DIAS => 14,
             Parametro::NOTIF_REINTENTOS => 3,
             Parametro::NOTIF_INTERVALO => 30,
         ], Parametro::vigentes());
@@ -64,7 +65,7 @@ class ParametrosTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Parametros/Index')
                 ->where('valores.'.Parametro::SESION_MINUTOS, 30)
-                ->has('definiciones', 6));
+                ->has('definiciones', 7));
     }
 
     public function test_guarda_los_cambios_y_audita_valor_anterior_y_nuevo(): void

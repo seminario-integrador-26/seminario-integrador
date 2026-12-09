@@ -5,7 +5,7 @@ import TextInput from '@/Components/TextInput';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import type { EventoPanel, PageProps, PuntoMapa } from '@/types';
 import { Head, Link, usePage, usePoll } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 
 /** Turno abierto (DashboardService::turnoVigente): última Apertura de turno sin Cierre. */
 interface TurnoVigente {
@@ -26,7 +26,9 @@ interface TurnoVigente {
 
 interface Props {
     turno: TurnoVigente | null;
+    /** Novedades de los últimos `diasPanel` días (parámetro del sistema). */
     eventos: EventoPanel[];
+    diasPanel: number;
     /** Nombre del GrupoEvento => eventos cuantificables. */
     conteoPorCategoria: Record<string, number>;
     puntosMonitoreo: PuntoMapa[];
@@ -95,6 +97,7 @@ const coincide = (termino: string, ev: EventoPanel, texto: string): boolean => {
 export default function Dashboard({
     turno,
     eventos,
+    diasPanel,
     conteoPorCategoria,
     puntosMonitoreo,
 }: Props) {
@@ -106,7 +109,7 @@ export default function Dashboard({
 
     // "En vivo": cada 30 s recarga solo turno y novedades (no el mapa ni los
     // filtros/búsqueda, que quedan como están). Las cámaras no se recargan.
-    usePoll(30_000, { only: ['turno', 'eventos', 'conteoPorCategoria'] });
+    usePoll(30_000, { only: ['turno', 'eventos', 'diasPanel', 'conteoPorCategoria'] });
 
     const [filtro, setFiltro] = useState(TODAS);
     const [seleccionado, setSeleccionado] = useState<EventoPanel | null>(null);
@@ -218,14 +221,14 @@ export default function Dashboard({
                             )}
                         </div>
 
-                        {/* Eventos del turno */}
+                        {/* Novedades de los últimos días */}
                         <div className="swiss-panel flex items-center gap-3 px-4 py-2">
                             <span className="font-mono text-xl font-black leading-none text-white">
                                 {eventos.length}
                             </span>
                             <div className="min-w-0 font-mono">
                                 <div className="truncate text-[10px] uppercase text-atalaya-text-muted">
-                                    {turno ? 'Novedades en turno' : 'Últimas novedades'}{' '}
+                                    {`Novedades · últimos ${diasPanel} días`}{' '}
                                     <span className="text-atalaya-cyan">· En vivo</span>
                                 </div>
                                 <div className="flex flex-wrap gap-x-2 text-[10px] font-bold">
@@ -384,12 +387,19 @@ export default function Dashboard({
                                 </div>
                             )}
 
-                            {eventosFiltrados.map((ev) => {
+                            {eventosFiltrados.map((ev, i) => {
                                 const activo = seleccionado?.id === ev.id;
+                                // Separador por día: el feed abarca varios turnos.
+                                const nuevoDia = i === 0 || eventosFiltrados[i - 1].fecha !== ev.fecha;
 
                                 return (
+                                    <Fragment key={ev.id}>
+                                        {nuevoDia && (
+                                            <div className="sticky top-0 z-10 bg-atalaya-surface/95 px-3.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-atalaya-text-muted backdrop-blur-sm">
+                                                {ev.fecha}
+                                            </div>
+                                        )}
                                     <div
-                                        key={ev.id}
                                         onClick={() => setSeleccionado(ev)}
                                         className={`cursor-pointer p-3.5 font-mono transition ${
                                             activo
@@ -423,6 +433,7 @@ export default function Dashboard({
                                             {ev.ubicacion ?? 'Sin ubicación'}
                                         </div>
                                     </div>
+                                    </Fragment>
                                 );
                             })}
                         </div>
