@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use Database\Factories\TipoEventoFactory;
+use Database\Factories\TipoNovedadFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,22 +11,22 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Campos: grupo_evento_id (ver GrupoEvento), nombre (único por grupo), descripcion,
- * requiere_ubicacion (bool)  -> si false, el Evento puede no tener PuntoMonitoreo.
+ * Campos: grupo_novedad_id (ver GrupoNovedad), nombre (único por grupo), descripcion,
+ * requiere_ubicacion (bool)  -> si false, el Novedad puede no tener PuntoMonitoreo.
  * es_cuantificable (bool)     -> si false, NO cuenta en estadísticas.
  * notifica (bool)             -> si true, al registrarse se avisa por WhatsApp. Derivado:
  *                                true si tiene grupos de WhatsApp asignados (US-028).
  * Los flags son independientes entre sí.
  */
-#[Fillable(['grupo_evento_id', 'nombre', 'descripcion', 'requiere_ubicacion', 'es_cuantificable', 'notifica'])]
-class TipoEvento extends Model
+#[Fillable(['grupo_novedad_id', 'nombre', 'descripcion', 'requiere_ubicacion', 'es_cuantificable', 'notifica'])]
+class TipoNovedad extends Model
 {
-    /** @use HasFactory<TipoEventoFactory> */
+    /** @use HasFactory<TipoNovedadFactory> */
     use HasFactory;
 
     /**
      * Tipos del grupo Internos que arman el libro de guardia: el turno se abre
-     * y se cierra registrando un evento (docs/rediseno-libro-guardia.md).
+     * y se cierra registrando una novedad (docs/rediseno-libro-guardia.md).
      */
     public const APERTURA_TURNO = 'Apertura de turno';
 
@@ -56,7 +56,7 @@ class TipoEvento extends Model
     /** Constancias que registra el sistema (no se cargan a mano). */
     public const CONSTANCIAS = [self::ERRATA, self::AMPLIACION];
 
-    protected $table = 'tipos_evento';
+    protected $table = 'tipos_novedad';
 
     /**
      * Id de un tipo del grupo Internos por nombre (o null si no está sembrado).
@@ -64,7 +64,7 @@ class TipoEvento extends Model
     public static function interno(string $nombre): ?int
     {
         return static::where('nombre', $nombre)
-            ->whereHas('grupoEvento', fn ($q) => $q->where('codigo', GrupoEvento::INTERNOS))
+            ->whereHas('grupoNovedad', fn ($q) => $q->where('codigo', GrupoNovedad::INTERNOS))
             ->value('id');
     }
 
@@ -95,7 +95,7 @@ class TipoEvento extends Model
     public function sinCamara(): bool
     {
         return in_array($this->nombre, self::SIN_CAMARA, true)
-            && $this->grupoEvento?->codigo === GrupoEvento::INTERNOS;
+            && $this->grupoNovedad?->codigo === GrupoNovedad::INTERNOS;
     }
 
     protected function casts(): array
@@ -107,18 +107,18 @@ class TipoEvento extends Model
         ];
     }
 
-    public function grupoEvento(): BelongsTo
+    public function grupoNovedad(): BelongsTo
     {
-        return $this->belongsTo(GrupoEvento::class);
+        return $this->belongsTo(GrupoNovedad::class);
     }
 
-    public function eventos(): HasMany
+    public function novedades(): HasMany
     {
-        return $this->hasMany(Evento::class);
+        return $this->hasMany(Novedad::class);
     }
 
     /**
-     * Grupos de WhatsApp a los que se notifica al registrar un evento de este
+     * Grupos de WhatsApp a los que se notifica al registrar una novedad de este
      * tipo (US-028). `notifica` se deriva de acá: true si tiene al menos un
      * grupo (lo mantiene GrupoInteresadoService).
      */
@@ -132,6 +132,6 @@ class TipoEvento extends Model
 
     public function gruposInteresados(): BelongsToMany
     {
-        return $this->belongsToMany(GrupoInteresado::class, 'grupo_interesado_tipo_evento');
+        return $this->belongsToMany(GrupoInteresado::class, 'grupo_interesado_tipo_novedad');
     }
 }

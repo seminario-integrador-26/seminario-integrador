@@ -2,40 +2,40 @@
 
 namespace Database\Seeders;
 
-use App\Models\Errata;
-use App\Models\Evento;
-use App\Models\GrupoEvento;
+use App\Models\GrupoNovedad;
+use App\Models\Novedad;
 use App\Models\PuntoMonitoreo;
-use App\Models\TipoEvento;
+use App\Models\TipoNovedad;
 use App\Models\User;
+use App\Services\ErrataService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * SOLO DESARROLLO / DEMO: turnos cerrados y eventos de prueba de los últimos
+ * SOLO DESARROLLO / DEMO: turnos cerrados y novedades de prueba de los últimos
  * 12 meses, para probar estadísticas, análisis, mapa, heatmap, Excel, Libro de
  * guardia en PDF y API con datos. No está en DatabaseSeeder ni en deploy.sh.
  *
  * Uso (después de `php artisan migrate:fresh --seed`):
- *   php artisan db:seed --class=EventoDemoSeeder
+ *   php artisan db:seed --class=NovedadDemoSeeder
  *
  * - 3 turnos por día (06–14, 14–22, 22–06 que cruza la medianoche), cada uno
- *   con su evento Apertura de turno y Cierre de turno; el turno de hoy lo
+ *   con su novedad Apertura de turno y Cierre de turno; el turno de hoy lo
  *   abre el Supervisor registrando la apertura.
- * - Más eventos de tarde/noche y en un puñado de PMs "calientes", para que el
+ * - Más novedades de tarde/noche y en un puñado de PMs "calientes", para que el
  *   ranking, la franja horaria y el heatmap muestren algo.
- * - Los eventos se crean sin pasar por EventoService: no disparan
- *   EventoRegistrado, así que no se envían notificaciones.
- * - Algunos eventos llevan fe de errata (solo el motivo), para ver el
+ * - Las novedades se crean sin pasar por NovedadService: no disparan
+ *   NovedadRegistrada, así que no se envían notificaciones.
+ * - Algunos novedades llevan fe de errata (solo el motivo), para ver el
  *   historial en el detalle.
  */
-class EventoDemoSeeder extends Seeder
+class NovedadDemoSeeder extends Seeder
 {
     public const DIAS = 365;
 
-    /** [hora_inicio, hora_fin, peso de eventos del turno] */
+    /** [hora_inicio, hora_fin, peso de novedades del turno] */
     private const TURNOS = [
         ['06:00:00', '14:00:00', 0.8, 'manana'],
         ['14:00:00', '22:00:00', 1.4, 'tarde'],
@@ -55,23 +55,23 @@ class EventoDemoSeeder extends Seeder
     public function run(): void
     {
         if (app()->isProduction()) {
-            $this->command?->error('EventoDemoSeeder es solo para desarrollo: no se corre en producción.');
+            $this->command?->error('NovedadDemoSeeder es solo para desarrollo: no se corre en producción.');
 
             return;
         }
 
-        if (Evento::query()->exists()) {
+        if (Novedad::query()->exists()) {
             $this->command?->warn('Ya hay novedades cargadas: no se siembran las de prueba. Usá `php artisan migrate:fresh --seed` y volvé a correr este seeder.');
 
             return;
         }
 
         $supervisores = User::role('Supervisor')->get();
-        $apertura = TipoEvento::interno(TipoEvento::APERTURA_TURNO);
-        $cierre = TipoEvento::interno(TipoEvento::CIERRE_TURNO);
+        $apertura = TipoNovedad::interno(TipoNovedad::APERTURA_TURNO);
+        $cierre = TipoNovedad::interno(TipoNovedad::CIERRE_TURNO);
         // Al azar, solo los tipos que se cargan a mano durante la guardia.
-        $tipos = TipoEvento::whereDoesntHave('grupoEvento', fn ($q) => $q->where('codigo', GrupoEvento::INTERNOS))
-            ->orWhereNotIn('nombre', TipoEventoSeeder::INTERNOS_NO_CUANTIFICABLES)
+        $tipos = TipoNovedad::whereDoesntHave('grupoNovedad', fn ($q) => $q->where('codigo', GrupoNovedad::INTERNOS))
+            ->orWhereNotIn('nombre', TipoNovedadSeeder::INTERNOS_NO_CUANTIFICABLES)
             ->get();
         $puntos = PuntoMonitoreo::pluck('id');
 
@@ -81,10 +81,12 @@ class EventoDemoSeeder extends Seeder
             return;
         }
 
-        // ~25 PMs concentran la mitad de los eventos con ubicación.
+        // ~25 PMs concentran la mitad de las novedades con ubicación.
         $calientes = $puntos->shuffle()->take(25)->values();
 
-        DB::transaction(function () use ($supervisores, $tipos, $puntos, $calientes, $apertura, $cierre) {
+        $errata = TipoNovedad::interno(TipoNovedad::ERRATA);
+
+        DB::transaction(function () use ($supervisores, $tipos, $puntos, $calientes, $apertura, $cierre, $errata) {
             $total = 0;
             $turnos = 0;
             $hoy = Carbon::today();
@@ -115,11 +117,11 @@ class EventoDemoSeeder extends Seeder
                     $cantidad = $this->poisson(3 * $peso * $factorDia);
 
                     for ($n = 0; $n < $cantidad; $n++) {
-                        $evento = $this->crearEvento($supervisor, $tipos, $puntos, $calientes, $desde);
+                        $novedad = $this->crearNovedad($supervisor, $tipos, $puntos, $calientes, $desde);
                         $total++;
 
-                        if (mt_rand(1, 50) === 1) {
-                            $this->corregir($evento, $supervisor);
+                        if ($errata && mt_rand(1, 50) === 1) {
+                            $this->corregir($errata, $novedad, $supervisor, $hasta);
                         }
                     }
 
@@ -134,15 +136,15 @@ class EventoDemoSeeder extends Seeder
     }
 
     /**
-     * Apertura o cierre de turno (evento interno, sin ubicación). La Apertura
+     * Apertura o cierre de turno (novedad interna, sin ubicación). La Apertura
      * lleva además franja y grupo de guardia.
      *
      * @param  array{franja?: string, grupo_guardia?: int}  $guardia
      */
     private function interno(int $tipoId, User $autor, Carbon $fechaHora, string $descripcion, array $guardia = []): void
     {
-        Evento::create([
-            'tipo_evento_id' => $tipoId,
+        Novedad::create([
+            'tipo_novedad_id' => $tipoId,
             'usuario_id' => $autor->id,
             'fecha_hora' => $fechaHora,
             'descripcion' => $descripcion,
@@ -151,11 +153,11 @@ class EventoDemoSeeder extends Seeder
     }
 
     /**
-     * @param  Collection<int, TipoEvento>  $tipos
+     * @param  Collection<int, TipoNovedad>  $tipos
      * @param  Collection<int, int>  $puntos
      * @param  Collection<int, int>  $calientes
      */
-    private function crearEvento(User $autor, Collection $tipos, Collection $puntos, Collection $calientes, Carbon $desde): Evento
+    private function crearNovedad(User $autor, Collection $tipos, Collection $puntos, Collection $calientes, Carbon $desde): Novedad
     {
         $tipo = $tipos->random();
         // Dentro de las 8 h del turno, sesgado hacia la segunda mitad.
@@ -167,8 +169,8 @@ class EventoDemoSeeder extends Seeder
             $puntoId = mt_rand(0, 1) ? $calientes->random() : $puntos->random();
         }
 
-        return Evento::create([
-            'tipo_evento_id' => $tipo->id,
+        return Novedad::create([
+            'tipo_novedad_id' => $tipo->id,
             'punto_monitoreo_id' => $puntoId,
             'usuario_id' => $autor->id,
             'fecha_hora' => $fechaHora,
@@ -177,17 +179,22 @@ class EventoDemoSeeder extends Seeder
     }
 
     /**
-     * Fe de errata de ejemplo: solo el motivo. Se crea directo (sin
-     * ErrataService) para no cargar la constancia ni notificar.
+     * Fe de errata de ejemplo (novedad Errata que refiere a la corregida),
+     * unos minutos después y dentro del mismo turno. Se crea directo (sin
+     * ErrataService) para no notificar.
      */
-    private function corregir(Evento $evento, User $autor): void
+    private function corregir(int $tipoId, Novedad $novedad, User $autor, Carbon $hasta): void
     {
-        Errata::create([
-            'evento_id' => $evento->id,
+        $motivo = mt_rand(0, 1) === 1
+            ? 'Se cargó con el tipo equivocado: correspondía a otro de la misma categoría.'
+            : 'Faltaba un dato en la descripción: intervino personal policial.';
+
+        Novedad::create([
+            'tipo_novedad_id' => $tipoId,
             'usuario_id' => $autor->id,
-            'motivo' => mt_rand(0, 1) === 1
-                ? 'Se cargó con el tipo equivocado: correspondía a otro de la misma categoría.'
-                : 'Faltaba un dato en la descripción: intervino personal policial.',
+            'novedad_referida_id' => $novedad->id,
+            'fecha_hora' => $novedad->fecha_hora->copy()->addMinutes(mt_rand(1, 20))->min($hasta->copy()->subSeconds(2)),
+            'descripcion' => app(ErrataService::class)->constancia($novedad, $motivo),
         ]);
     }
 

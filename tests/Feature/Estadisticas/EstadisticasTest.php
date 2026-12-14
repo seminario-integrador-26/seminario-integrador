@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Estadisticas;
 
-use App\Models\Evento;
+use App\Models\Novedad;
 use App\Models\PuntoMonitoreo;
-use App\Models\TipoEvento;
+use App\Models\TipoNovedad;
 use App\Models\User;
 use App\Services\EstadisticaService;
 use Database\Seeders\PermissionSeeder;
@@ -23,11 +23,11 @@ class EstadisticasTest extends TestCase
 
     private User $supervisor;
 
-    private TipoEvento $robo;
+    private TipoNovedad $robo;
 
-    private TipoEvento $ruidos;
+    private TipoNovedad $ruidos;
 
-    private TipoEvento $informativo;
+    private TipoNovedad $informativo;
 
     private PuntoMonitoreo $municipal;
 
@@ -41,19 +41,19 @@ class EstadisticasTest extends TestCase
         $this->travelTo(Carbon::parse('2026-10-15 12:00:00'));
 
         $this->supervisor = User::factory()->create();
-        $this->robo = TipoEvento::factory()->delGrupo('policia')->create(['nombre' => 'Robo']);
-        $this->ruidos = TipoEvento::factory()->delGrupo('guardia_local')->create(['nombre' => 'Ruidos']);
-        $this->informativo = TipoEvento::factory()->sinUbicacion()->delGrupo('internos')->create([
+        $this->robo = TipoNovedad::factory()->delGrupo('policia')->create(['nombre' => 'Robo']);
+        $this->ruidos = TipoNovedad::factory()->delGrupo('guardia_local')->create(['nombre' => 'Ruidos']);
+        $this->informativo = TipoNovedad::factory()->sinUbicacion()->delGrupo('internos')->create([
             'nombre' => 'Novedad', 'es_cuantificable' => false,
         ]);
         $this->municipal = PuntoMonitoreo::factory()->delTipo('municipal')->create(['codigo' => 'PM-M-001']);
         $this->provincial = PuntoMonitoreo::factory()->delTipo('provincial')->create(['codigo' => 'PM-P-001']);
     }
 
-    private function evento(TipoEvento $tipo, string $fechaHora, ?PuntoMonitoreo $punto = null): Evento
+    private function novedad(TipoNovedad $tipo, string $fechaHora, ?PuntoMonitoreo $punto = null): Novedad
     {
-        return Evento::factory()->create([
-            'tipo_evento_id' => $tipo->id,
+        return Novedad::factory()->create([
+            'tipo_novedad_id' => $tipo->id,
             'punto_monitoreo_id' => $punto?->id,
             'usuario_id' => $this->supervisor->id,
             'fecha_hora' => $fechaHora,
@@ -62,13 +62,13 @@ class EstadisticasTest extends TestCase
 
     private function cargarOctubre(): void
     {
-        $this->evento($this->robo, '2026-10-01 00:00:00', $this->municipal);   // sem 1, primer instante
-        $this->evento($this->robo, '2026-10-03 10:00:00', $this->municipal);   // sem 1
-        $this->evento($this->ruidos, '2026-10-09 22:00:00', $this->provincial); // sem 2
-        $this->evento($this->ruidos, '2026-10-31 23:59:59');                    // sem 5, sin ubicación
-        $this->evento($this->informativo, '2026-10-05 08:00:00');               // no cuantificable
-        $this->evento($this->robo, '2026-11-01 00:00:00', $this->municipal);    // fuera del mes
-        $this->evento($this->robo, '2026-09-30 23:59:59', $this->municipal);    // fuera del mes
+        $this->novedad($this->robo, '2026-10-01 00:00:00', $this->municipal);   // sem 1, primer instante
+        $this->novedad($this->robo, '2026-10-03 10:00:00', $this->municipal);   // sem 1
+        $this->novedad($this->ruidos, '2026-10-09 22:00:00', $this->provincial); // sem 2
+        $this->novedad($this->ruidos, '2026-10-31 23:59:59');                    // sem 5, sin ubicación
+        $this->novedad($this->informativo, '2026-10-05 08:00:00');               // no cuantificable
+        $this->novedad($this->robo, '2026-11-01 00:00:00', $this->municipal);    // fuera del mes
+        $this->novedad($this->robo, '2026-09-30 23:59:59', $this->municipal);    // fuera del mes
     }
 
     public function test_mensual_cuenta_solo_el_mes_y_excluye_no_cuantificables(): void
@@ -110,7 +110,7 @@ class EstadisticasTest extends TestCase
             ['municipal' => 2, 'provincial' => 1],
             collect($e['por_tipo_punto'])->pluck('cantidad', 'clave')->all(),
         );
-        $this->assertSame(2, $e['por_punto']['puntos_con_eventos']);
+        $this->assertSame(2, $e['por_punto']['puntos_con_novedades']);
         $this->assertSame('PM-M-001', $e['por_punto']['ranking'][0]['codigo']);
         $this->assertSame(2, $e['por_punto']['ranking'][0]['cantidad']);
         $this->assertSame('Municipal', $e['por_punto']['ranking'][0]['tipo_punto']);
@@ -146,7 +146,7 @@ class EstadisticasTest extends TestCase
         $this->assertSame(0, $totales['2026-01']);
     }
 
-    public function test_un_periodo_sin_eventos_devuelve_ceros(): void
+    public function test_un_periodo_sin_novedades_devuelve_ceros(): void
     {
         $e = app(EstadisticaService::class)->mensual(2026, 2);
 

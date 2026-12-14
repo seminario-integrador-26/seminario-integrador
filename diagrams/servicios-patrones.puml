@@ -22,12 +22,12 @@ skinparam class {
 ' Entrada HTTP — controllers finos (SRP)
 ' ═══════════════════════════════════════════════════════════
 package "Http\\Controllers" {
-    class EventoController {
-        - eventos : EventoService
+    class NovedadController {
+        - novedades : NovedadService
         - auditoria : AuditoriaAccesoService
-        + index(BuscarEventosRequest) : Response
+        + index(BuscarNovedadesRequest) : Response
         + create() : Response
-        + store(StoreEventoRequest) : RedirectResponse
+        + store(StoreNovedadRequest) : RedirectResponse
     }
 
     class DashboardController {
@@ -39,9 +39,9 @@ package "Http\\Controllers" {
         + exportar() : Response
     }
 
-    note right of EventoController
+    note right of NovedadController
         <b>SRP</b> — El controller solo orquesta.
-        No hay update(): los eventos son
+        No hay update(): las novedades son
         inmutables (RN-01).
     end note
 }
@@ -50,18 +50,18 @@ package "Http\\Controllers" {
 ' Servicios de negocio
 ' ═══════════════════════════════════════════════════════════
 package "Services" {
-    class EventoService {
-        + registrar(datos, autor) : Evento
+    class NovedadService {
+        + registrar(datos, autor) : Novedad
         + buscar(filtros, porPagina) : LengthAwarePaginator
-        + tiposEvento() : Collection
+        + tiposNovedad() : Collection
         + puntosMonitoreo() : Collection
         + turnoActivo() : Turno
     }
 
     class DashboardService {
         + turnoVigente() : array
-        + eventosDelTurno(turnoId) : array
-        + conteoPorCategoria(eventos) : array
+        + novedadesDelTurno(turnoId) : array
+        + conteoPorCategoria(novedades) : array
         + puntosMonitoreo() : Collection
         + resumenPuntosMonitoreo(puntos) : array
     }
@@ -156,15 +156,15 @@ package "Factories" {
 }
 
 ' ═══════════════════════════════════════════════════════════
-' OBSERVER — evento de dominio, listener en cola y job
+' OBSERVER — novedad de dominio, listener en cola y job
 ' ═══════════════════════════════════════════════════════════
 package "Events / Listeners / Jobs" {
-    class EventoRegistrado <<event>> {
-        + evento : Evento <<readonly>>
+    class NovedadRegistrada <<event>> {
+        + novedad : Novedad <<readonly>>
     }
 
     class NotificarInteresadosListener <<ShouldQueue>> {
-        + handle(EventoRegistrado) : void
+        + handle(NovedadRegistrada) : void
     }
 
     class AuditarAccesosListener <<subscriber>> {
@@ -198,8 +198,8 @@ package "Providers" {
 }
 
 ' ── Controllers -> Services (SRP) ───────────────────────────
-EventoController    --> EventoService
-EventoController    --> AuditoriaAccesoService
+NovedadController    --> NovedadService
+NovedadController    --> AuditoriaAccesoService
 DashboardController --> DashboardService
 ReporteController   ..> ExportacionService
 
@@ -218,10 +218,10 @@ NotificadorFactory  ..> NotificadorInterface : <<crea>>
 ' ── STRATEGY: estadísticas ──────────────────────────────────
 EstadisticaService ..> EstadisticaCalculadorInterface : <<usa>>
 
-' ── OBSERVER: registro de evento -> notificación ────────────
-EventoService                 ..> EventoRegistrado : dispatch >
-EventServiceProvider          ..> EventoRegistrado : mapea
-EventoRegistrado              --> NotificarInteresadosListener : notifica >
+' ── OBSERVER: registro de novedad -> notificación ────────────
+NovedadService                 ..> NovedadRegistrada : dispatch >
+EventServiceProvider          ..> NovedadRegistrada : mapea
+NovedadRegistrada              --> NotificarInteresadosListener : notifica >
 NotificarInteresadosListener  ..> EnviarNotificacionWhatsapp : dispatch a cola >
 EnviarNotificacionWhatsapp    ..> NotificadorInterface : <<inyectado>>
 
@@ -257,13 +257,13 @@ N_FACTORY .. ExportadorFactory
 
 note as N_OBSERVER
   <b>OBSERVER</b>
-  EventoService dispara EventoRegistrado <i>fuera</i>
-  de la transacción: el listener solo ve eventos ya
+  NovedadService dispara NovedadRegistrada <i>fuera</i>
+  de la transacción: el listener solo ve novedades ya
   confirmados. El listener corre en cola (driver
-  database), así que si WhatsApp está caído el evento
+  database), así que si WhatsApp está caído la novedad
   igual queda registrado.
 end note
-N_OBSERVER .. EventoRegistrado
+N_OBSERVER .. NovedadRegistrada
 
 note as N_SOLID
   <b>SOLID en este diagrama</b>

@@ -8,28 +8,28 @@ import MapaPuntosMonitoreo, { EncabezadoMapaPuntos } from '@/Components/MapaPunt
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import type { Opciones, PuntoMapa, TipoEventoOpcion } from '@/types';
+import type { Opciones, PuntoMapa, TipoNovedadOpcion } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 
-/** Valores vigentes de la novedad (EventoService::formularioSobre). */
-export interface EventoVigente {
+/** Valores vigentes de la novedad (NovedadService::formularioSobre). */
+export interface NovedadVigente {
     id: number;
-    tipo_evento_id: number;
+    tipo_novedad_id: number;
     /** aaaa-mm-dd */
     fecha: string;
     /** hh:mm:ss */
     hora: string;
     punto_monitoreo_id: number | null;
     descripcion: string | null;
-    /** Dirección y barrio cuando no hay PM (Evento::ubicacion). */
+    /** Dirección y barrio cuando no hay PM (Novedad::ubicacion). */
     ubicacion: string | null;
 }
 
-/** Props que arma EventoService::formularioSobre. */
+/** Props que arma NovedadService::formularioSobre. */
 export interface PropsSobreNovedad {
-    evento: EventoVigente;
-    tipos: TipoEventoOpcion[];
+    novedad: NovedadVigente;
+    tipos: TipoNovedadOpcion[];
     categorias: Opciones;
     puntos: PuntoMapa[];
     tiposPunto: Opciones;
@@ -60,7 +60,7 @@ const bloqueadoClass = 'disabled:cursor-not-allowed disabled:text-atalaya-text-m
  * se registra un texto, con el autor.
  */
 export default function FormularioSobreNovedad({
-    evento,
+    novedad,
     tipos,
     categorias,
     puntos,
@@ -75,13 +75,13 @@ export default function FormularioSobreNovedad({
 }: Props) {
     const { data, setData, post, processing, errors } = useForm<Record<string, string>>({ [campo]: '' });
 
-    const tipo = tipos.find((t) => t.id === evento.tipo_evento_id);
-    const punto = puntos.find((p) => p.id === evento.punto_monitoreo_id);
+    const tipo = tipos.find((t) => t.id === novedad.tipo_novedad_id);
+    const punto = puntos.find((p) => p.id === novedad.punto_monitoreo_id);
     const texto = data[campo] ?? '';
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
-        post(route(ruta, evento.id), {
+        post(route(ruta, novedad.id), {
             // Con errores se queda donde está; al registrar va al detalle de
             // la novedad desde arriba, donde aparece la confirmación.
             preserveScroll: (page) => Object.keys(page.props.errors).length > 0,
@@ -93,10 +93,10 @@ export default function FormularioSobreNovedad({
             header={
                 <div className="flex items-center justify-between gap-4">
                     <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-white">
-                        {titulo} · Novedad #{evento.id}
+                        {titulo} · Novedad #{novedad.id}
                     </h2>
                     <Link
-                        href={route('eventos.show', evento.id)}
+                        href={route('novedades.show', novedad.id)}
                         className="font-mono text-xs font-bold uppercase text-atalaya-cyan hover:underline"
                     >
                         ← Volver a la novedad
@@ -104,7 +104,7 @@ export default function FormularioSobreNovedad({
                 </div>
             }
         >
-            <Head title={`${titulo} · Novedad #${evento.id}`} />
+            <Head title={`${titulo} · Novedad #${novedad.id}`} />
 
             <div className="py-12">
                 <div className="mx-auto max-w-7xl space-y-4 px-4 sm:px-6 lg:px-8">
@@ -119,9 +119,9 @@ export default function FormularioSobreNovedad({
                         <div className="space-y-6 lg:col-span-2">
                             <fieldset disabled className="space-y-6">
                                 <div>
-                                    <InputLabel htmlFor="tipo_evento_id" value="Tipo de novedad" />
+                                    <InputLabel htmlFor="tipo_novedad_id" value="Tipo de novedad" />
                                     <TextInput
-                                        id="tipo_evento_id"
+                                        id="tipo_novedad_id"
                                         className={'mt-1 block w-full ' + bloqueadoClass}
                                         value={tipo ? `${tipo.nombre} · ${categorias[tipo.categoria] ?? ''}` : ''}
                                         readOnly
@@ -134,7 +134,7 @@ export default function FormularioSobreNovedad({
                                         <FechaInput
                                             id="fecha"
                                             className={'mt-1 block w-full ' + bloqueadoClass}
-                                            value={evento.fecha}
+                                            value={novedad.fecha}
                                             readOnly
                                         />
                                     </div>
@@ -144,7 +144,7 @@ export default function FormularioSobreNovedad({
                                             id="hora"
                                             segundos
                                             className={'mt-1 block w-full ' + bloqueadoClass}
-                                            value={evento.hora}
+                                            value={novedad.hora}
                                             readOnly
                                         />
                                     </div>
@@ -158,7 +158,7 @@ export default function FormularioSobreNovedad({
                                         value={
                                             punto
                                                 ? `${punto.codigo} — ${punto.nombre} · ${tiposPunto[punto.tipo] ?? ''}`
-                                                : (evento.ubicacion ?? 'Sin ubicación')
+                                                : (novedad.ubicacion ?? 'Sin ubicación')
                                         }
                                         readOnly
                                     />
@@ -170,7 +170,7 @@ export default function FormularioSobreNovedad({
                                         id="descripcion"
                                         rows={4}
                                         className={campoClass + ' ' + bloqueadoClass}
-                                        value={evento.descripcion ?? ''}
+                                        value={novedad.descripcion ?? ''}
                                         readOnly
                                     />
                                 </div>
@@ -199,7 +199,7 @@ export default function FormularioSobreNovedad({
                             <EncabezadoMapaPuntos />
                             <MapaPuntosMonitoreo
                                 puntos={puntos}
-                                seleccionadoId={evento.punto_monitoreo_id}
+                                seleccionadoId={novedad.punto_monitoreo_id}
                                 className="h-[420px] w-full border border-atalaya-border lg:h-auto lg:min-h-[560px] lg:flex-1"
                             />
                         </div>

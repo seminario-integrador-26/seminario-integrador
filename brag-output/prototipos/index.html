@@ -55,8 +55,8 @@ tailwind.config = { theme: { extend: {
   <span class="mr-2 shrink-0 font-mono text-[10px] uppercase tracking-widest text-atalaya-dim">Prototipo ▸</span>
   <button data-go="login">01 Login</button>
   <button data-go="panel">02 Panel</button>
-  <button data-go="registrar">03 Registrar evento</button>
-  <button data-go="eventos">04 Consulta</button>
+  <button data-go="registrar">03 Registrar novedad</button>
+  <button data-go="novedades">04 Consulta</button>
   <button data-go="turnos">05 Turnos</button>
   <button data-go="usuarios">06 Usuarios</button>
   <button data-go="roles">07 Roles y permisos</button>
@@ -101,7 +101,7 @@ tailwind.config = { theme: { extend: {
         <div class="hidden h-8 w-px bg-atalaya-border lg:block"></div>
         <div class="hidden items-center md:flex">
           <button class="navlink" data-go="panel">Panel</button>
-          <button class="navlink" data-go="eventos">Eventos</button>
+          <button class="navlink" data-go="novedades">Novedades</button>
           <button class="navlink" data-go="registrar">Registrar</button>
           <button class="navlink" data-go="turnos">Turnos</button>
           <button class="navlink" data-go="usuarios">Usuarios</button>
@@ -125,7 +125,7 @@ tailwind.config = { theme: { extend: {
     <div class="grid-1px grid-cols-2 border-b border-atalaya-border lg:grid-cols-4">
       <div class="panel flex items-center gap-3 px-4 py-2">
         <span class="font-mono text-xl font-extrabold" id="kpi-total">9</span>
-        <div class="font-mono"><div class="text-[10px] uppercase text-atalaya-muted">Eventos en turno <span class="text-atalaya-cyan">· En vivo</span></div>
+        <div class="font-mono"><div class="text-[10px] uppercase text-atalaya-muted">Novedades en turno <span class="text-atalaya-cyan">· En vivo</span></div>
           <div class="flex gap-2 text-[10px] font-bold"><span class="text-atalaya-crimson">● 3 SEG</span><span class="text-atalaya-amber">● 3 CONV</span><span class="text-atalaya-orange">● 2 PREV</span><span class="font-normal text-atalaya-dim">1 INF</span></div></div>
       </div>
       <div class="panel flex items-center gap-3 px-4 py-2">
@@ -137,7 +137,7 @@ tailwind.config = { theme: { extend: {
         <div class="text-[11px]">Desde 07:00 · L. Fernández · 05h 12m</div>
       </div>
       <div class="panel flex items-center gap-2 px-4 py-2 font-mono text-[10px]">
-        <button data-go="eventos" class="flex-1 border border-atalaya-border bg-atalaya-elevated px-2 py-1 font-bold uppercase tracking-wider text-atalaya-cyan">Consultar</button>
+        <button data-go="novedades" class="flex-1 border border-atalaya-border bg-atalaya-elevated px-2 py-1 font-bold uppercase tracking-wider text-atalaya-cyan">Consultar</button>
         <span class="border border-atalaya-border px-2 py-1 uppercase text-atalaya-dim opacity-60" title="Pendiente">PDF/A</span>
         <span class="border border-atalaya-border px-2 py-1 uppercase text-atalaya-dim opacity-60" title="Pendiente">.xlsx</span>
       </div>
@@ -164,7 +164,7 @@ tailwind.config = { theme: { extend: {
       </div>
       <div class="panel flex flex-col lg:col-span-4">
         <div class="space-y-2 border-b border-atalaya-border px-4 py-2.5">
-          <div class="flex items-center justify-between"><span class="font-mono text-xs font-bold uppercase tracking-widest">+ Feed de eventos registrados</span>
+          <div class="flex items-center justify-between"><span class="font-mono text-xs font-bold uppercase tracking-widest">+ Feed de novedades registradas</span>
             <button data-go="registrar" class="border border-atalaya-cyan bg-atalaya-cyan/10 px-2 py-1 font-mono text-[10px] font-bold uppercase text-atalaya-cyan">[ + Registrar ]</button></div>
         </div>
         <div id="feed" class="flex-1 overflow-y-auto" style="max-height:560px"></div>
@@ -176,10 +176,10 @@ tailwind.config = { theme: { extend: {
   <!-- ============ 03 REGISTRAR ============ -->
   <section id="s-registrar" class="screen">
     <div class="mx-auto max-w-3xl space-y-4 px-6 py-10">
-      <div class="border border-atalaya-cyan/40 bg-atalaya-cyan/10 px-4 py-3 font-mono text-xs text-atalaya-cyan">Turno #42 abierto el 30/09/2026 a las 07:00 por L. Fernández. El evento quedará asociado a este turno.</div>
-      <div id="ok-registro" class="hidden border border-emerald-500/50 bg-emerald-500/10 px-4 py-3 font-mono text-xs text-emerald-400">✓ Evento AT-2026-0138 registrado en el Turno #42. Es inmutable: cualquier corrección se hace con fe de errata.</div>
+      <div class="border border-atalaya-cyan/40 bg-atalaya-cyan/10 px-4 py-3 font-mono text-xs text-atalaya-cyan">Turno #42 abierto el 30/09/2026 a las 07:00 por L. Fernández. La novedad quedará asociado a este turno.</div>
+      <div id="ok-registro" class="hidden border border-emerald-500/50 bg-emerald-500/10 px-4 py-3 font-mono text-xs text-emerald-400">✓ Novedad AT-2026-0138 registrado en el Turno #42. Es inmutable: cualquier corrección se hace con fe de errata.</div>
       <form class="space-y-6 border border-atalaya-border bg-atalaya-surface p-6" onsubmit="event.preventDefault();registrar()">
-        <div><label class="lbl">Tipo de evento <span class="text-atalaya-crimson">*</span></label>
+        <div><label class="lbl">Tipo de novedad <span class="text-atalaya-crimson">*</span></label>
           <select id="f-tipo" class="field">
             <option value="">Seleccioná un tipo…</option>
             <optgroup label="Prevención"><option>Persona en actitud sospechosa</option></optgroup>
@@ -197,15 +197,15 @@ tailwind.config = { theme: { extend: {
         <div><label class="lbl">Timestamp del video (hh:mm:ss) <span class="text-atalaya-crimson">*</span></label><input class="field" type="time" step="1" value="12:07:55" /></div>
         <div><label class="lbl">Descripción</label><textarea class="field" rows="3">Colisión entre auto y moto en la intersección. Se observa conductor de la moto en el suelo.</textarea></div>
         <div class="flex items-center justify-between">
-          <p class="text-xs text-atalaya-dim"><span class="text-atalaya-crimson">*</span> Obligatorio. El evento no se puede editar una vez registrado.</p>
-          <button class="btn">Registrar evento</button>
+          <p class="text-xs text-atalaya-dim"><span class="text-atalaya-crimson">*</span> Obligatorio. La novedad no se puede editar una vez registrado.</p>
+          <button class="btn">Registrar novedad</button>
         </div>
       </form>
     </div>
   </section>
 
   <!-- ============ 04 CONSULTA ============ -->
-  <section id="s-eventos" class="screen">
+  <section id="s-novedades" class="screen">
     <div class="mx-auto max-w-7xl space-y-4 px-6 py-10">
       <div class="grid grid-cols-1 gap-4 border border-atalaya-border bg-atalaya-surface p-6 md:grid-cols-3 lg:grid-cols-6">
         <div class="lg:col-span-2"><label class="lbl">Tipo</label><select class="field"><option>Todos</option></select></div>
@@ -215,10 +215,10 @@ tailwind.config = { theme: { extend: {
         <div><label class="lbl">Hasta</label><input class="field" type="date" value="2026-09-30" /></div>
         <div class="flex items-end justify-end gap-3 md:col-span-3 lg:col-span-4"><button class="btn-ghost">Limpiar</button><button class="btn">Buscar</button></div>
       </div>
-      <p class="text-sm text-atalaya-muted">9 eventos encontrados.</p>
+      <p class="text-sm text-atalaya-muted">9 novedades encontradas.</p>
       <div class="overflow-x-auto border border-atalaya-border bg-atalaya-surface">
         <table class="min-w-full"><thead><tr><th class="th">#</th><th class="th">Fecha / hora</th><th class="th">Tipo</th><th class="th">Ubicación</th><th class="th">Descripción</th><th class="th">Registrado por</th></tr></thead>
-        <tbody id="tabla-eventos"></tbody></table>
+        <tbody id="tabla-novedades"></tbody></table>
       </div>
     </div>
   </section>
@@ -234,7 +234,7 @@ tailwind.config = { theme: { extend: {
       </form>
       <div class="border border-atalaya-border bg-atalaya-surface">
         <div class="border-b border-atalaya-border px-6 py-3 font-mono text-xs font-bold uppercase tracking-widest">Historial de turnos</div>
-        <div class="overflow-x-auto"><table class="min-w-full"><thead><tr><th class="th">#</th><th class="th">Fecha</th><th class="th">Supervisor</th><th class="th">Inicio</th><th class="th">Fin</th><th class="th">Personal</th><th class="th">Eventos</th><th class="th">Estado</th></tr></thead>
+        <div class="overflow-x-auto"><table class="min-w-full"><thead><tr><th class="th">#</th><th class="th">Fecha</th><th class="th">Supervisor</th><th class="th">Inicio</th><th class="th">Fin</th><th class="th">Personal</th><th class="th">Novedades</th><th class="th">Estado</th></tr></thead>
         <tbody id="tabla-turnos"></tbody></table></div>
       </div>
     </div>
@@ -277,7 +277,7 @@ tailwind.config = { theme: { extend: {
 <script>
 // Datos ficticios de demostración (nombres, PMs y hechos inventados).
 const CAT = { seg:['Seguridad Pública','b-seg','#EF4444'], conv:['Convivencia Urbana','b-conv','#F59E0B'], prev:['Prevención','b-prev','#F97316'], inf:['Informativo','b-inf','#00D2FF'] };
-const EVENTOS = [
+const NOVEDADES = [
   {c:'AT-2026-0137', cat:'seg',  tipo:'Accidente de tránsito', desc:'Colisión auto–moto. Se solicita SAME.', pm:'PM-M-014 · Bv. España y Av. Sabattini', h:'12:08', ll:[-32.4101,-63.2398]},
   {c:'AT-2026-0136', cat:'conv', tipo:'Disturbios en vía pública', desc:'Grupo de personas discutiendo en la vereda.', pm:'PM-M-087 · Plaza Centenario', h:'11:47', ll:[-32.4066,-63.2440]},
   {c:'AT-2026-0135', cat:'prev', tipo:'Persona en actitud sospechosa', desc:'Individuo merodeando vehículos estacionados.', pm:'PM-P-021 · Costanera y Mendoza', h:'11:15', ll:[-32.4162,-63.2361]},
@@ -296,7 +296,7 @@ function go(id) {
   $('#s-' + id).classList.add('on');
   $('#app').classList.toggle('hidden', id === 'login');
   document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === id));
-  const titulos = { registrar:'Registrar evento', eventos:'Eventos', turnos:'Turnos de guardia', usuarios:'Usuarios', roles:'Roles y permisos', logs:'Logs de auditoría' };
+  const titulos = { registrar:'Registrar novedad', novedades:'Novedades', turnos:'Turnos de guardia', usuarios:'Usuarios', roles:'Roles y permisos', logs:'Logs de auditoría' };
   $('#page-header').classList.toggle('hidden', !titulos[id]);
   $('#page-header h2').textContent = titulos[id] || '';
   const admin = ['usuarios','roles','logs'].includes(id);
@@ -344,11 +344,11 @@ function initMap2() {
 }
 function renderPanel() {
   const cats = ['seg','conv','prev'];
-  $('#filtros-cat').innerHTML = [`<button data-f="todas" class="border px-2 py-1 uppercase ${filtro==='todas'?'border-atalaya-cyan bg-atalaya-cyan/20 text-white':'border-atalaya-border text-atalaya-muted'}">Todos (${EVENTOS.length})</button>`]
-    .concat(cats.map(k => { const on = filtro === k, n = EVENTOS.filter(e => e.cat === k).length;
+  $('#filtros-cat').innerHTML = [`<button data-f="todas" class="border px-2 py-1 uppercase ${filtro==='todas'?'border-atalaya-cyan bg-atalaya-cyan/20 text-white':'border-atalaya-border text-atalaya-muted'}">Todos (${NOVEDADES.length})</button>`]
+    .concat(cats.map(k => { const on = filtro === k, n = NOVEDADES.filter(e => e.cat === k).length;
       return `<button data-f="${k}" class="border px-2 py-1 uppercase ${on ? 'text-white' : 'border-atalaya-border text-atalaya-muted'}" style="${on ? `border-color:${CAT[k][2]};background:${CAT[k][2]}33` : ''}">● ${CAT[k][0]} (${n})</button>`; })).join('');
   document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtro = b.dataset.f; renderPanel(); });
-  const lista = EVENTOS.filter(e => filtro === 'todas' || e.cat === filtro);
+  const lista = NOVEDADES.filter(e => filtro === 'todas' || e.cat === filtro);
   $('#feed').innerHTML = lista.map(e => `
     <div class="feed-item border-b border-atalaya-border p-3.5 font-mono ${sel === e.c ? 'on' : ''}" data-ev="${e.c}">
       <div class="mb-1.5 flex items-center justify-between"><span class="text-xs font-bold tracking-wider">${e.c}</span><span class="badge ${CAT[e.cat][1]}">${CAT[e.cat][0]}</span></div>
@@ -361,7 +361,7 @@ function renderPanel() {
   markers = lista.filter(e => e.ll).map(e => L.marker(e.ll, { icon: icon(CAT[e.cat][2]) }).on('click', () => seleccionar(e.c)).addTo(map));
 }
 function seleccionar(c) {
-  sel = c; const e = EVENTOS.find(x => x.c === c); renderPanel();
+  sel = c; const e = NOVEDADES.find(x => x.c === c); renderPanel();
   if (e.ll) map.flyTo(e.ll, 16, { duration: .6 });
   const d = $('#detalle'); d.classList.remove('hidden');
   d.innerHTML = `<div class="mb-2 flex items-center justify-between border-b border-atalaya-border pb-2"><b>Detalle: ${e.c}</b><span class="border border-atalaya-border px-2.5 py-1 text-[10px] font-bold uppercase text-atalaya-dim opacity-60">[ + Fe de errata ]</span></div>
@@ -371,17 +371,17 @@ function seleccionar(c) {
 }
 function registrar() {
   $('#ok-registro').classList.remove('hidden');
-  if (!EVENTOS.find(e => e.c === 'AT-2026-0138')) {
-    EVENTOS.unshift({c:'AT-2026-0138', cat:'seg', tipo:'Accidente de tránsito', desc:'Colisión entre auto y moto en la intersección.', pm:'PM-M-014 · Bv. España y Av. Sabattini', h:'12:08', ll:[-32.4109,-63.2385]});
-    $('#kpi-total').textContent = EVENTOS.length; renderTablas(); if (map) renderPanel();
+  if (!NOVEDADES.find(e => e.c === 'AT-2026-0138')) {
+    NOVEDADES.unshift({c:'AT-2026-0138', cat:'seg', tipo:'Accidente de tránsito', desc:'Colisión entre auto y moto en la intersección.', pm:'PM-M-014 · Bv. España y Av. Sabattini', h:'12:08', ll:[-32.4109,-63.2385]});
+    $('#kpi-total').textContent = NOVEDADES.length; renderTablas(); if (map) renderPanel();
   }
   window.scrollTo(0, 0);
 }
 function renderTablas() {
-  $('#tabla-eventos').innerHTML = EVENTOS.map((e, i) => `<tr><td class="td text-atalaya-dim">${e.c.slice(-4)}</td><td class="td whitespace-nowrap text-white">30/09/2026<div class="text-[11px] text-atalaya-dim">${e.h}</div></td>
+  $('#tabla-novedades').innerHTML = NOVEDADES.map((e, i) => `<tr><td class="td text-atalaya-dim">${e.c.slice(-4)}</td><td class="td whitespace-nowrap text-white">30/09/2026<div class="text-[11px] text-atalaya-dim">${e.h}</div></td>
     <td class="td"><div class="font-sans font-medium text-white">${e.tipo}</div><span class="badge ${CAT[e.cat][1]} mt-1">${CAT[e.cat][0]}</span></td>
     <td class="td">${e.pm ?? '—'}</td><td class="td max-w-md font-sans text-atalaya-muted">${e.desc}</td><td class="td whitespace-nowrap">L. Fernández</td></tr>`).join('');
-  const T = [[42,'30/09/2026','L. Fernández','07:00','—','L. Fernández, M. Rossi, J. Paz',EVENTOS.length,1],[41,'29/09/2026','A. Quiroga','23:00','07:00 (30/09/2026)','A. Quiroga, S. Ledesma',6,0],[40,'29/09/2026','C. Benítez','15:00','23:00','C. Benítez, R. Vera, P. Sosa',14,0],[39,'29/09/2026','L. Fernández','07:00','15:00','L. Fernández, M. Rossi',11,0]];
+  const T = [[42,'30/09/2026','L. Fernández','07:00','—','L. Fernández, M. Rossi, J. Paz',NOVEDADES.length,1],[41,'29/09/2026','A. Quiroga','23:00','07:00 (30/09/2026)','A. Quiroga, S. Ledesma',6,0],[40,'29/09/2026','C. Benítez','15:00','23:00','C. Benítez, R. Vera, P. Sosa',14,0],[39,'29/09/2026','L. Fernández','07:00','15:00','L. Fernández, M. Rossi',11,0]];
   $('#tabla-turnos').innerHTML = T.map(t => `<tr><td class="td text-atalaya-dim">${t[0]}</td><td class="td whitespace-nowrap text-white">${t[1]}</td><td class="td text-white">${t[2]}</td><td class="td">${t[3]}</td><td class="td whitespace-nowrap">${t[4]}</td><td class="td">${t[5]}</td><td class="td">${t[6]}</td>
     <td class="td">${t[7] ? '<span class="badge b-inf">Abierto</span>' : '<span class="badge" style="color:#64748B;border-color:#1E3A5F">Cerrado</span>'}</td></tr>`).join('');
   const U = [['Laura Fernández','lfernandez','l.fernandez@example.org','Supervisor'],['Andrés Quiroga','aquiroga','a.quiroga@example.org','Supervisor'],['Sofía Ledesma','sledesma','s.ledesma@example.org','Administrativo'],['Martín Vera','mvera','m.vera@example.org','Administrador de sistema']];
@@ -389,17 +389,17 @@ function renderTablas() {
   $('#tabla-usuarios').innerHTML = U.map(u => `<tr><td class="td font-sans text-white">${u[0]}</td><td class="td">${u[1]}</td><td class="td">${u[2]}</td>
     <td class="td"><span class="badge ${rc(u[3])}" style="${rc(u[3]) ? '' : 'color:#94A3B8;border-color:#94A3B8'}">${u[3]}</span></td><td class="td">12/09/2026</td>
     <td class="td text-right whitespace-nowrap"><span class="text-atalaya-cyan">Editar</span> · <span class="${u[3]==='Administrador de sistema'?'text-atalaya-dim line-through':'text-atalaya-amber'}">Blanquear clave</span> · <span class="text-atalaya-crimson">Eliminar</span></td></tr>`).join('');
-  const P = ['eventos.registrar','eventos.consultar','erratas.crear','turnos.gestionar','estadisticas.ver','dashboards.ver','reportes.exportar','usuarios.gestionar'];
-  const R = { 'Supervisor':['eventos.registrar','eventos.consultar','erratas.crear','turnos.gestionar'], 'Administrativo':['eventos.consultar','estadisticas.ver','dashboards.ver','reportes.exportar'], 'Administrador de sistema':['eventos.consultar','estadisticas.ver','dashboards.ver','reportes.exportar','usuarios.gestionar'] };
+  const P = ['novedades.registrar','novedades.consultar','erratas.crear','turnos.gestionar','estadisticas.ver','dashboards.ver','reportes.exportar','usuarios.gestionar'];
+  const R = { 'Supervisor':['novedades.registrar','novedades.consultar','erratas.crear','turnos.gestionar'], 'Administrativo':['novedades.consultar','estadisticas.ver','dashboards.ver','reportes.exportar'], 'Administrador de sistema':['novedades.consultar','estadisticas.ver','dashboards.ver','reportes.exportar','usuarios.gestionar'] };
   $('#roles-grid').innerHTML = Object.entries(R).map(([r, ps]) => `<div class="border border-atalaya-border bg-atalaya-surface p-6"><h3 class="text-lg font-semibold">${r}</h3>
     <p class="mt-1 text-xs uppercase tracking-wider text-atalaya-dim">${ps.length} permiso(s)</p><ul class="mt-3">${P.map(p => `<li><label class="perm"><input type="checkbox" ${ps.includes(p)?'checked':''} ${r==='Administrador de sistema'&&p==='usuarios.gestionar'?'disabled':''}/> ${p}</label></li>`).join('')}</ul>
     <button class="btn mt-4 w-full">Guardar</button></div>`).join('');
-  const LG = [['30/09/2026 12:08:52','lfernandez','Supervisor','Evento registrado','10.0.2.14','AT-2026-0137'],['30/09/2026 07:00:12','lfernandez','Supervisor','Turno abierto','10.0.2.14','Turno #42'],['30/09/2026 06:59:40','lfernandez','Supervisor','Inicio de sesión','10.0.2.14','—'],['30/09/2026 06:58:03','aquiroga','Supervisor','Intento fallido','10.0.2.21','Contraseña incorrecta'],['29/09/2026 18:20:44','mvera','Administrador de sistema','Permisos actualizados','10.0.1.5','Administrativo'],['29/09/2026 18:11:09','mvera','Administrador de sistema','Usuario creado','10.0.1.5','sledesma']];
+  const LG = [['30/09/2026 12:08:52','lfernandez','Supervisor','Novedad registrada','10.0.2.14','AT-2026-0137'],['30/09/2026 07:00:12','lfernandez','Supervisor','Turno abierto','10.0.2.14','Turno #42'],['30/09/2026 06:59:40','lfernandez','Supervisor','Inicio de sesión','10.0.2.14','—'],['30/09/2026 06:58:03','aquiroga','Supervisor','Intento fallido','10.0.2.21','Contraseña incorrecta'],['29/09/2026 18:20:44','mvera','Administrador de sistema','Permisos actualizados','10.0.1.5','Administrativo'],['29/09/2026 18:11:09','mvera','Administrador de sistema','Usuario creado','10.0.1.5','sledesma']];
   $('#tabla-logs').innerHTML = LG.map(l => `<tr>${l.map((c, i) => `<td class="td ${i===3?(c==='Intento fallido'?'text-atalaya-crimson':'text-white'):''}">${c}</td>`).join('')}</tr>`).join('');
 }
 setInterval(() => { $('#reloj').textContent = new Date().toLocaleTimeString('es-AR', { hour12:false }); }, 1000);
 renderTablas();
-go((location.hash || '#login').slice(1) in { login:1, panel:1, registrar:1, eventos:1, turnos:1, usuarios:1, roles:1, logs:1 } ? location.hash.slice(1) || 'login' : 'login');
+go((location.hash || '#login').slice(1) in { login:1, panel:1, registrar:1, novedades:1, turnos:1, usuarios:1, roles:1, logs:1 } ? location.hash.slice(1) || 'login' : 'login');
 </script>
 </body>
 </html>

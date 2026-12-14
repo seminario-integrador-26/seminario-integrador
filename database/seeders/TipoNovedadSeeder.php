@@ -2,12 +2,12 @@
 
 namespace Database\Seeders;
 
-use App\Models\GrupoEvento;
-use App\Models\TipoEvento;
+use App\Models\GrupoNovedad;
+use App\Models\TipoNovedad;
 use Illuminate\Database\Seeder;
 
 /**
- * Catálogo real de grupos y tipos de evento, tomado del "Registro de
+ * Catálogo real de grupos y tipos de novedad, tomado del "Registro de
  * Intervenciones" del Centro de Control Videoperativo (planilla octubre 2025).
  * Idempotente: crea lo que falta por codigo de grupo y por (grupo, nombre) del tipo.
  *
@@ -16,7 +16,7 @@ use Illuminate\Database\Seeder;
  * // TODO: confirmar con el equipo si algún tipo es no cuantificable (la
  * // planilla los cuenta a todos).
  */
-class TipoEventoSeeder extends Seeder
+class TipoNovedadSeeder extends Seeder
 {
     /**
      * codigo => [nombre, requiere_ubicacion, tipos]
@@ -76,7 +76,7 @@ class TipoEventoSeeder extends Seeder
     ];
 
     /**
-     * Eventos internos del libro de guardia: se registran y se notifican, pero
+     * Novedades internas del libro de guardia: se registran y se notifican, pero
      * no entran en estadísticas (docs/rediseno-libro-guardia.md).
      * // TODO: confirmar con el equipo si los oficios también dejan de contarse.
      *
@@ -100,11 +100,11 @@ class TipoEventoSeeder extends Seeder
         // deploy.sh corre este seeder en cada deploy: firstOrCreate para no pisar
         // lo que el Administrador de sistema edite después desde la UI.
         foreach (self::CATALOGO as $codigo => [$nombreGrupo, $requiereUbicacion, $tipos]) {
-            $grupo = GrupoEvento::firstOrCreate(['codigo' => $codigo], ['nombre' => $nombreGrupo]);
+            $grupo = GrupoNovedad::firstOrCreate(['codigo' => $codigo], ['nombre' => $nombreGrupo]);
 
             foreach ($tipos as $nombre) {
-                TipoEvento::firstOrCreate(
-                    ['grupo_evento_id' => $grupo->id, 'nombre' => $nombre],
+                TipoNovedad::firstOrCreate(
+                    ['grupo_novedad_id' => $grupo->id, 'nombre' => $nombre],
                     [
                         // "Otros" no siempre ocurre frente a una cámara.
                         'requiere_ubicacion' => $requiereUbicacion && $nombre !== 'Otros',
@@ -114,13 +114,13 @@ class TipoEventoSeeder extends Seeder
             }
         }
 
-        // Los de ejemplo se borran solo si no tienen eventos (los eventos son
+        // Los de ejemplo se borran solo si no tienen novedades (las novedades son
         // inmutables y el FK es restrictivo). "Disturbios en vía pública" ya
         // existe en el catálogo real dentro de Policía: se conserva ese.
-        $policia = GrupoEvento::where('codigo', 'policia')->value('id');
-        TipoEvento::whereIn('nombre', self::TIPOS_DE_EJEMPLO)
-            ->whereNot(fn ($q) => $q->where('nombre', 'Disturbios en vía pública')->where('grupo_evento_id', $policia))
-            ->doesntHave('eventos')
+        $policia = GrupoNovedad::where('codigo', 'policia')->value('id');
+        TipoNovedad::whereIn('nombre', self::TIPOS_DE_EJEMPLO)
+            ->whereNot(fn ($q) => $q->where('nombre', 'Disturbios en vía pública')->where('grupo_novedad_id', $policia))
+            ->doesntHave('novedades')
             ->delete();
     }
 }

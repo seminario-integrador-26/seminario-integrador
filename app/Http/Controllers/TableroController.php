@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\GrupoEvento;
+use App\Models\GrupoNovedad;
 use App\Models\Parametro;
-use App\Models\TipoEvento;
+use App\Models\TipoNovedad;
 use App\Services\MapaService;
 use App\Services\Tableros\TableroEstrategicoService;
 use App\Services\Tableros\TableroOperativoService;
@@ -39,13 +39,13 @@ class TableroController extends Controller
             'desde' => ['nullable', 'date_format:Y-m-d'],
             'hasta' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:desde'],
             'categorias' => ['nullable', 'array'],
-            'categorias.*' => ['string', 'exists:grupos_evento,codigo'],
+            'categorias.*' => ['string', 'exists:grupos_novedad,codigo'],
         ]);
 
         return Inertia::render('Tableros/Estrategico', [
             'filtros' => (object) $filtros,
             'tablero' => $tablero->calcular($filtros),
-            'categorias' => GrupoEvento::opciones(),
+            'categorias' => GrupoNovedad::opciones(),
         ]);
     }
 
@@ -57,7 +57,7 @@ class TableroController extends Controller
     {
         $filtros = $request->validate([
             'tipos' => ['nullable', 'array'],
-            'tipos.*' => ['integer', 'exists:tipos_evento,id'],
+            'tipos.*' => ['integer', 'exists:tipos_novedad,id'],
             'desde' => ['nullable', 'date_format:Y-m-d'],
             'hasta' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:desde'],
         ]);
@@ -70,12 +70,12 @@ class TableroController extends Controller
             'densidad' => $mapa->densidad($filtros),
             'primeraFecha' => $mapa->primeraFecha(),
             // Solo los tipos que entran en el mapa (cuantificables, RN4).
-            'tipos' => TipoEvento::with('grupoEvento:id,codigo')
+            'tipos' => TipoNovedad::with('grupoNovedad:id,codigo')
                 ->where('es_cuantificable', true)
                 ->orderBy('nombre')
-                ->get(['id', 'nombre', 'grupo_evento_id'])
-                ->map(fn (TipoEvento $t) => ['id' => $t->id, 'nombre' => $t->nombre, 'categoria' => $t->grupoEvento->codigo]),
-            'categorias' => GrupoEvento::opciones(),
+                ->get(['id', 'nombre', 'grupo_novedad_id'])
+                ->map(fn (TipoNovedad $t) => ['id' => $t->id, 'nombre' => $t->nombre, 'categoria' => $t->grupoNovedad->codigo]),
+            'categorias' => GrupoNovedad::opciones(),
         ]);
     }
 }

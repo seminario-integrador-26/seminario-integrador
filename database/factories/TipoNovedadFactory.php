@@ -2,20 +2,20 @@
 
 namespace Database\Factories;
 
-use App\Models\GrupoEvento;
-use App\Models\TipoEvento;
+use App\Models\GrupoNovedad;
+use App\Models\TipoNovedad;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<TipoEvento>
+ * @extends Factory<TipoNovedad>
  */
-class TipoEventoFactory extends Factory
+class TipoNovedadFactory extends Factory
 {
     public function definition(): array
     {
         return [
             // Internos (libro de guardia) solo con delGrupo('internos').
-            'grupo_evento_id' => fn () => GrupoEvento::where('codigo', '!=', GrupoEvento::INTERNOS)->inRandomOrder()->value('id'),
+            'grupo_novedad_id' => fn () => GrupoNovedad::where('codigo', '!=', GrupoNovedad::INTERNOS)->inRandomOrder()->value('id'),
             'nombre' => fake()->unique()->words(3, true),
             'requiere_ubicacion' => true,
             'es_cuantificable' => true,
@@ -31,6 +31,6 @@ class TipoEventoFactory extends Factory
     /** Asigna el grupo por su código (los grupos los crea la migración). */
     public function delGrupo(string $codigo): static
     {
-        return $this->state(fn () => ['grupo_evento_id' => GrupoEvento::where('codigo', $codigo)->value('id')]);
+        return $this->state(fn () => ['grupo_novedad_id' => GrupoNovedad::where('codigo', $codigo)->value('id')]);
     }
 }

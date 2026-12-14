@@ -33,16 +33,16 @@ class ConsultaAuditoriaTest extends TestCase
         $this->admin = User::factory()->create(['name' => 'Admin'])->assignRole('Administrador de sistema');
         $this->ana = User::factory()->create(['name' => 'Ana', 'email' => 'ana@example.com']);
 
-        $this->registro($this->ana, AuditoriaAcceso::EVENTO_REGISTRO_EVENTO, 'Evento #12 registrado (Robo).', '2026-10-10 09:00:00');
-        $this->registro($this->ana, AuditoriaAcceso::EVENTO_REGISTRO_EVENTO, 'Evento #123 registrado (Robo).', '2026-10-11 09:00:00');
-        $this->registro($this->ana, AuditoriaAcceso::EVENTO_LOGIN, null, '2026-10-01 08:00:00');
-        $this->registro($this->admin, AuditoriaAcceso::EVENTO_PM_MOD, 'PM PM-M-001 actualizado.', '2026-10-12 10:00:00');
+        $this->registro($this->ana, AuditoriaAcceso::ACCION_REGISTRO_NOVEDAD, 'Novedad #12 registrada (Robo).', '2026-10-10 09:00:00');
+        $this->registro($this->ana, AuditoriaAcceso::ACCION_REGISTRO_NOVEDAD, 'Novedad #123 registrada (Robo).', '2026-10-11 09:00:00');
+        $this->registro($this->ana, AuditoriaAcceso::ACCION_LOGIN, null, '2026-10-01 08:00:00');
+        $this->registro($this->admin, AuditoriaAcceso::ACCION_PM_MOD, 'PM PM-M-001 actualizado.', '2026-10-12 10:00:00');
     }
 
-    private function registro(User $user, string $evento, ?string $descripcion, string $fecha): void
+    private function registro(User $user, string $accion, ?string $descripcion, string $fecha): void
     {
         $this->travelTo(Carbon::parse($fecha));
-        AuditoriaAcceso::create(['user_id' => $user->id, 'email' => $user->email, 'evento' => $evento, 'descripcion' => $descripcion]);
+        AuditoriaAcceso::create(['user_id' => $user->id, 'email' => $user->email, 'accion' => $accion, 'descripcion' => $descripcion]);
         $this->travelTo(Carbon::parse('2026-10-15 12:00:00'));
     }
 
@@ -58,7 +58,7 @@ class ConsultaAuditoriaTest extends TestCase
             ->assertOk()
             ->assertInertia(function (Assert $page) use (&$ids) {
                 $ids = collect($page->toArray()['props']['registros']['data'])
-                    ->reject(fn ($r) => $r['clave_accion'] === AuditoriaAcceso::EVENTO_AUDITORIA_CONSULTA)
+                    ->reject(fn ($r) => $r['clave_accion'] === AuditoriaAcceso::ACCION_AUDITORIA_CONSULTA)
                     ->pluck('descripcion')
                     ->all();
             });
@@ -69,16 +69,16 @@ class ConsultaAuditoriaTest extends TestCase
     public function test_filtra_por_usuario_accion_y_fechas(): void
     {
         $this->assertCount(3, $this->ids(['usuario_id' => $this->ana->id]));
-        $this->assertSame(['PM PM-M-001 actualizado.'], $this->ids(['accion' => AuditoriaAcceso::EVENTO_PM_MOD]));
+        $this->assertSame(['PM PM-M-001 actualizado.'], $this->ids(['accion' => AuditoriaAcceso::ACCION_PM_MOD]));
         $this->assertSame(
-            ['Evento #123 registrado (Robo).', 'Evento #12 registrado (Robo).'],
+            ['Novedad #123 registrada (Robo).', 'Novedad #12 registrada (Robo).'],
             $this->ids(['desde' => '2026-10-10', 'hasta' => '2026-10-11']),
         );
     }
 
     public function test_el_objeto_numerico_busca_el_id_exacto(): void
     {
-        $this->assertSame(['Evento #12 registrado (Robo).'], $this->ids(['objeto' => '12']));
+        $this->assertSame(['Novedad #12 registrada (Robo).'], $this->ids(['objeto' => '12']));
         $this->assertSame(['PM PM-M-001 actualizado.'], $this->ids(['objeto' => 'pm-m-001']));
     }
 
@@ -86,7 +86,7 @@ class ConsultaAuditoriaTest extends TestCase
     {
         $this->actingAs($this->admin)
             ->get(route('usuarios.auditoria', ['orden' => 'fecha', 'direccion' => 'asc', 'usuario_id' => $this->ana->id]))
-            ->assertInertia(fn (Assert $page) => $page->where('registros.data.0.clave_accion', AuditoriaAcceso::EVENTO_LOGIN));
+            ->assertInertia(fn (Assert $page) => $page->where('registros.data.0.clave_accion', AuditoriaAcceso::ACCION_LOGIN));
     }
 
     public function test_el_acceso_al_log_queda_registrado_una_vez_cada_10_minutos(): void
@@ -94,18 +94,18 @@ class ConsultaAuditoriaTest extends TestCase
         $this->actingAs($this->admin)->get(route('usuarios.auditoria'));
         $this->actingAs($this->admin)->get(route('usuarios.auditoria', ['page' => 2]));
 
-        $this->assertSame(1, AuditoriaAcceso::where('evento', AuditoriaAcceso::EVENTO_AUDITORIA_CONSULTA)->count());
+        $this->assertSame(1, AuditoriaAcceso::where('accion', AuditoriaAcceso::ACCION_AUDITORIA_CONSULTA)->count());
 
         $this->travel(11)->minutes();
         $this->actingAs($this->admin)->get(route('usuarios.auditoria'));
 
-        $this->assertSame(2, AuditoriaAcceso::where('evento', AuditoriaAcceso::EVENTO_AUDITORIA_CONSULTA)->count());
+        $this->assertSame(2, AuditoriaAcceso::where('accion', AuditoriaAcceso::ACCION_AUDITORIA_CONSULTA)->count());
     }
 
     public function test_exporta_el_log_filtrado_a_excel(): void
     {
         $respuesta = $this->actingAs($this->admin)
-            ->get(route('usuarios.auditoria.exportar', ['usuario_id' => $this->ana->id, 'accion' => AuditoriaAcceso::EVENTO_REGISTRO_EVENTO]))
+            ->get(route('usuarios.auditoria.exportar', ['usuario_id' => $this->ana->id, 'accion' => AuditoriaAcceso::ACCION_REGISTRO_NOVEDAD]))
             ->assertOk()
             ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
@@ -118,7 +118,7 @@ class ConsultaAuditoriaTest extends TestCase
         $this->assertCount(3, $hoja);
         $this->assertSame('Novedad registrada', $hoja[1][4]);
 
-        $this->assertDatabaseHas('auditoria_accesos', ['evento' => AuditoriaAcceso::EVENTO_EXPORTACION, 'user_id' => $this->admin->id]);
+        $this->assertDatabaseHas('auditoria_accesos', ['accion' => AuditoriaAcceso::ACCION_EXPORTACION, 'user_id' => $this->admin->id]);
     }
 
     public function test_solo_el_administrador_de_sistema_accede(): void

@@ -6,10 +6,10 @@ use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ErrataController;
 use App\Http\Controllers\EstadisticaController;
-use App\Http\Controllers\EventoController;
 use App\Http\Controllers\GrupoInteresadoController;
 use App\Http\Controllers\MapaController;
 use App\Http\Controllers\NotificacionController;
+use App\Http\Controllers\NovedadController;
 use App\Http\Controllers\ParametroController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PuntoMonitoreoController;
@@ -75,7 +75,7 @@ Route::middleware(['auth', 'permission:puntos.gestionar'])->group(function () {
 });
 
 /*
-| Grupos de WhatsApp y correspondencias con los tipos de evento (US-028) —
+| Grupos de WhatsApp y correspondencias con los tipos de novedad (US-028) —
 | permiso notificaciones.configurar (Administrador de sistema).
 */
 Route::middleware(['auth', 'permission:notificaciones.configurar'])->group(function () {
@@ -96,25 +96,25 @@ Route::middleware(['auth', 'permission:parametros.configurar'])->group(function 
 });
 
 /*
-| Registro de eventos (US-003) — solo rol Supervisor.
-| NO agregar edición directa de eventos (inmutabilidad -> usar Errata).
+| Registro de novedades (US-003) — solo rol Supervisor.
+| NO agregar edición directa de novedades (inmutabilidad -> usar Errata).
 */
 Route::middleware(['auth', 'role:Supervisor'])->group(function () {
-    // En la URL se dice "novedades" (vocabulario visible); el nombre de la ruta sigue siendo eventos.*.
-    Route::resource('novedades', EventoController::class)->only(['create', 'store'])
-        ->names('eventos')->parameters(['novedades' => 'evento']);
+    // En la URL se dice "novedades" (vocabulario visible); el nombre de la ruta sigue siendo novedades.*.
+    Route::resource('novedades', NovedadController::class)->only(['create', 'store'])
+        ->names('novedades')->parameters(['novedades' => 'novedad']);
 
-    // Regla de negocio 1: corrección de eventos por fe de errata.
-    Route::get('novedades/{evento}/errata', [ErrataController::class, 'create'])
-        ->whereNumber('evento')->name('erratas.create');
-    Route::post('novedades/{evento}/errata', [ErrataController::class, 'store'])
-        ->whereNumber('evento')->name('erratas.store');
+    // Regla de negocio 1: corrección de novedades por fe de errata.
+    Route::get('novedades/{novedad}/errata', [ErrataController::class, 'create'])
+        ->whereNumber('novedad')->name('erratas.create');
+    Route::post('novedades/{novedad}/errata', [ErrataController::class, 'store'])
+        ->whereNumber('novedad')->name('erratas.store');
 
     // Ampliación: suma información posterior sin tocar la novedad.
-    Route::get('novedades/{evento}/ampliacion', [AmpliacionController::class, 'create'])
-        ->whereNumber('evento')->name('ampliaciones.create');
-    Route::post('novedades/{evento}/ampliacion', [AmpliacionController::class, 'store'])
-        ->whereNumber('evento')->name('ampliaciones.store');
+    Route::get('novedades/{novedad}/ampliacion', [AmpliacionController::class, 'create'])
+        ->whereNumber('novedad')->name('ampliaciones.create');
+    Route::post('novedades/{novedad}/ampliacion', [AmpliacionController::class, 'store'])
+        ->whereNumber('novedad')->name('ampliaciones.store');
 
     // US-007: reenvío manual de una notificación fallida.
     Route::post('notificaciones/{notificacion}/reenviar', [NotificacionController::class, 'reenviar'])
@@ -122,27 +122,27 @@ Route::middleware(['auth', 'role:Supervisor'])->group(function () {
 });
 
 /*
-| Consulta de eventos (CU04) — permiso eventos.consultar
+| Consulta de novedades (CU04) — permiso novedades.consultar
 | (Supervisor, Administrativo y Administrador de sistema).
 */
-Route::middleware(['auth', 'permission:eventos.consultar'])->group(function () {
-    Route::get('novedades', [EventoController::class, 'index'])->name('eventos.index');
-    // US-010: detalle de un evento. whereNumber: no pisa 'novedades/create'.
-    Route::get('novedades/{evento}', [EventoController::class, 'show'])
-        ->whereNumber('evento')
-        ->name('eventos.show');
+Route::middleware(['auth', 'permission:novedades.consultar'])->group(function () {
+    Route::get('novedades', [NovedadController::class, 'index'])->name('novedades.index');
+    // US-010: detalle de una novedad. whereNumber: no pisa 'novedades/create'.
+    Route::get('novedades/{novedad}', [NovedadController::class, 'show'])
+        ->whereNumber('novedad')
+        ->name('novedades.show');
 });
 
-// URLs viejas (/eventos...) guardadas como marcador: redirigen a /novedades.
+// URLs viejas (/novedades...) guardadas como marcador: redirigen a /novedades.
 Route::permanentRedirect('eventos', '/novedades');
 Route::get('eventos/{resto}', fn (string $resto) => redirect('/novedades/'.$resto, 301))
     ->where('resto', '.*');
 
 /*
-| Tablero de Control Operativo (tiempo real) — permiso eventos.consultar:
+| Tablero de Control Operativo (tiempo real) — permiso novedades.consultar:
 | también lo ve el Supervisor, que es quien está en la sala.
 */
-Route::middleware(['auth', 'permission:eventos.consultar'])->group(function () {
+Route::middleware(['auth', 'permission:novedades.consultar'])->group(function () {
     Route::get('tableros/operativo', [TableroController::class, 'operativo'])->name('tableros.operativo');
 });
 
@@ -155,7 +155,7 @@ Route::middleware(['auth', 'permission:estadisticas.ver'])->group(function () {
 });
 
 /*
-| Mapa de eventos y mapa de calor (US-016, US-017) — permiso dashboards.ver.
+| Mapa de novedades y mapa de calor (US-016, US-017) — permiso dashboards.ver.
 */
 Route::middleware(['auth', 'permission:dashboards.ver'])->group(function () {
     Route::get('mapa', [MapaController::class, 'index'])->name('mapa.index');
@@ -167,17 +167,17 @@ Route::middleware(['auth', 'permission:dashboards.ver'])->group(function () {
 });
 
 /*
-| Libro de guardia en PDF (US-012) y exportación de eventos (US-013) —
+| Libro de guardia en PDF (US-012) y exportación de novedades (US-013) —
 | permiso reportes.exportar (Administrativo y Administrador de sistema).
 */
 Route::middleware(['auth', 'permission:reportes.exportar'])->group(function () {
     Route::get('reportes', [ReporteController::class, 'index'])->name('reportes.index');
-    // {apertura}: evento Apertura de turno; el PDF va hasta el Cierre siguiente.
+    // {apertura}: novedad Apertura de turno; el PDF va hasta el Cierre siguiente.
     Route::get('reportes/guardias/{apertura}/pdf', [ReporteController::class, 'guardiaPdf'])
         ->whereNumber('apertura')->name('reportes.guardia.pdf');
-    Route::get('reportes/novedades.{formato}', [ReporteController::class, 'eventosPlanilla'])
+    Route::get('reportes/novedades.{formato}', [ReporteController::class, 'novedadesPlanilla'])
         ->whereIn('formato', ['xlsx', 'xls'])
-        ->name('reportes.eventos.planilla');
+        ->name('reportes.novedades.planilla');
 });
 
 /*

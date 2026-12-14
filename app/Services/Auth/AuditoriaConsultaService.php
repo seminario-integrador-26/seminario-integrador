@@ -26,7 +26,7 @@ class AuditoriaConsultaService
 
     /**
      * Filtros combinables (AND): usuario, rango de fechas, tipo de acción y
-     * objeto afectado (p. ej. "123" encuentra "Evento #123", "PM-M-001" su PM).
+     * objeto afectado (p. ej. "123" encuentra "Novedad #123", "PM-M-001" su PM).
      *
      * @param  array<string, mixed>  $filtros
      * @return Builder<AuditoriaAcceso>
@@ -38,7 +38,7 @@ class AuditoriaConsultaService
         return AuditoriaAcceso::query()
             ->with('user:id,name')
             ->when($filtros['usuario_id'] ?? null, fn (Builder $q, $id) => $q->where('user_id', $id))
-            ->when($filtros['accion'] ?? null, fn (Builder $q, $a) => $q->where('evento', $a))
+            ->when($filtros['accion'] ?? null, fn (Builder $q, $a) => $q->where('accion', $a))
             ->when($filtros['desde'] ?? null, fn (Builder $q, $d) => $q->where('created_at', '>=', Carbon::parse($d)->startOfDay()))
             ->when($filtros['hasta'] ?? null, fn (Builder $q, $h) => $q->where('created_at', '<', Carbon::parse($h)->addDay()->startOfDay()))
             ->when($filtros['objeto'] ?? null, function (Builder $q, string $objeto) {
@@ -58,7 +58,7 @@ class AuditoriaConsultaService
             )
             ->when(
                 ($filtros['orden'] ?? 'fecha') === 'accion',
-                fn (Builder $q) => $q->orderBy('evento', $direccion),
+                fn (Builder $q) => $q->orderBy('accion', $direccion),
             )
             ->orderBy('created_at', $direccion)
             ->orderBy('id', $direccion);
@@ -77,8 +77,8 @@ class AuditoriaConsultaService
             'usuario' => $a->user?->name ?? $a->email,
             'email' => $a->email,
             'rol' => $a->rol,
-            'accion' => AuditoriaAcceso::ACCIONES[$a->evento] ?? $a->evento,
-            'clave_accion' => $a->evento,
+            'accion' => AuditoriaAcceso::ACCIONES[$a->accion] ?? $a->accion,
+            'clave_accion' => $a->accion,
             'ip' => $a->ip_address,
             'descripcion' => $a->descripcion,
         ];
@@ -94,7 +94,7 @@ class AuditoriaConsultaService
             now()->addMinutes(self::MINUTOS_ENTRE_ACCESOS),
             function () use ($usuario) {
                 $this->auditoria->registrarAccion(
-                    AuditoriaAcceso::EVENTO_AUDITORIA_CONSULTA,
+                    AuditoriaAcceso::ACCION_AUDITORIA_CONSULTA,
                     $usuario,
                     'Consultó el log de auditoría.',
                 );

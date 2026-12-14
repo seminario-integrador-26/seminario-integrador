@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use Database\Factories\EventoFactory;
+use Database\Factories\NovedadFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,31 +12,41 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
 /**
- * Evento detectado por videovigilancia. INMUTABLE tras su creación:
+ * Novedad detectada por videovigilancia. INMUTABLE tras su creación:
  * sin edición ni borrado; toda corrección va por Errata.
  *
- * Campos: tipo_evento_id, punto_monitoreo_id (nullable, ver requiere_ubicacion),
+ * Campos: tipo_novedad_id, punto_monitoreo_id (nullable, ver requiere_ubicacion),
  * usuario_id (Supervisor autor), fecha_hora (del hecho),
- * timestamp_video (hh:mm:ss; ya no se carga, solo eventos anteriores), descripcion, created_at.
+ * timestamp_video (hh:mm:ss; ya no se carga, solo novedades anteriores), descripcion, created_at.
  * Sin PM: barrio_id y direccion (obligatorios si el tipo exige ubicación).
  * Con PM: el barrio sale del PM; direccion opcional (dónde fue exactamente).
  * Solo la Apertura de turno: franja (manana/tarde/noche) y grupo_guardia (1 a 4).
+ *
+ * La fe de errata y la ampliación también son novedades (tipos internos
+ * Errata y Ampliación, decisión 2026-12-13): novedad_referida_id apunta a la
+ * novedad que corrigen o amplían, y la descripción guarda "Errata sobre
+ * AT-…: <motivo>". Las erratas anteriores a 2026-10-23 corregían un campo:
+ * campo_corregido, valor_anterior y valor_nuevo (solo en esas).
  */
 #[Fillable([
-    'tipo_evento_id',
+    'tipo_novedad_id',
     'punto_monitoreo_id',
     'barrio_id',
     'direccion',
     'franja',
     'grupo_guardia',
     'usuario_id',
+    'novedad_referida_id',
     'fecha_hora',
     'timestamp_video',
     'descripcion',
+    'campo_corregido',
+    'valor_anterior',
+    'valor_nuevo',
 ])]
-class Evento extends Model
+class Novedad extends Model
 {
-    /** @use HasFactory<EventoFactory> */
+    /** @use HasFactory<NovedadFactory> */
     use HasFactory;
 
     public const UPDATED_AT = null;
@@ -44,10 +54,21 @@ class Evento extends Model
     /** Franjas del turno de guardia (código => etiqueta). */
     public const FRANJAS = ['manana' => 'Mañana', 'tarde' => 'Tarde', 'noche' => 'Noche'];
 
+    /**
+     * Campos que corregían las erratas anteriores a 2026-10-23 (columna => etiqueta).
+     */
+    public const CAMPOS_CORREGIDOS = [
+        'tipo_novedad_id' => 'Tipo de novedad',
+        'fecha_hora' => 'Fecha y horario de la novedad',
+        'punto_monitoreo_id' => 'Punto de monitoreo',
+        'timestamp_video' => 'Timestamp del video',
+        'descripcion' => 'Descripción',
+    ];
+
     /** Grupos de guardia que rotan en los turnos. */
     public const GRUPOS_GUARDIA = [1, 2, 3, 4];
 
-    protected $table = 'eventos';
+    protected $table = 'novedades';
 
     protected function casts(): array
     {
@@ -69,31 +90,31 @@ class Evento extends Model
     /**
      * Consulta sobre los valores VIGENTES (original + fe de erratas), para
      * estadísticas, análisis, mapa, exportaciones y API. Lee la vista
-     * eventos_vigentes con alias `eventos`, así las columnas calificadas
-     * (eventos.fecha_hora) y las relaciones funcionan igual. Solo lectura:
-     * los modelos que devuelve no se guardan (los eventos son inmutables).
+     * novedades_vigentes con alias `novedades`, así las columnas calificadas
+     * (novedades.fecha_hora) y las relaciones funcionan igual. Solo lectura:
+     * los modelos que devuelve no se guardan (las novedades son inmutables).
      *
-     * Con withCount() hay que poner antes ->select('eventos.*'): sin columnas,
+     * Con withCount() hay que poner antes ->select('novedades.*'): sin columnas,
      * withCount arma "<from>.*" y con el alias la consulta sale mal.
      *
      * @return Builder<static>
      */
     public static function vigentes(): Builder
     {
-        return static::query()->from('eventos_vigentes', 'eventos');
+        return static::query()->from('novedades_vigentes', 'novedades');
     }
 
     /**
-     * Código legible del evento: AT-<año>-<id con 4 dígitos>.
+     * Código legible de la novedad: AT-<año>-<id con 4 dígitos>.
      */
     public function codigo(): string
     {
         return sprintf('AT-%s-%04d', $this->fecha_hora->format('Y'), $this->id);
     }
 
-    public function tipoEvento(): BelongsTo
+    public function tipoNovedad(): BelongsTo
     {
-        return $this->belongsTo(TipoEvento::class);
+        return $this->belongsTo(TipoNovedad::class);
     }
 
     public function puntoMonitoreo(): BelongsTo
@@ -101,7 +122,7 @@ class Evento extends Model
         return $this->belongsTo(PuntoMonitoreo::class);
     }
 
-    /** Barrio cargado a mano cuando el evento no tiene PM. */
+    /** Barrio cargado a mano cuando la novedad no tiene PM. */
     public function barrio(): BelongsTo
     {
         return $this->belongsTo(Barrio::class);
@@ -131,7 +152,7 @@ class Evento extends Model
 
     /**
      * Franja y grupo de una Apertura de turno ("Mañana · Grupo 2"). Null en
-     * los demás eventos.
+     * los demás novedades.
      */
     public function guardia(): ?string
     {
@@ -153,17 +174,60 @@ class Evento extends Model
         return $this->hasMany(Notificacion::class);
     }
 
-    public function erratas(): HasMany
+    /**
+     * Novedad que esta corrige (Errata) o amplía (Ampliación).
+     */
+    public function referido(): BelongsTo
     {
-        return $this->hasMany(Errata::class)->orderBy('id');
+        return $this->belongsTo(self::class, 'novedad_referida_id');
     }
 
     /**
-     * Ampliaciones: información posterior que se suma sin tocar el evento.
+     * Fe de erratas: novedades de tipo Errata que refieren a esta.
+     */
+    public function erratas(): HasMany
+    {
+        return $this->sobreEsta(TipoNovedad::ERRATA);
+    }
+
+    /**
+     * Ampliaciones: novedades de tipo Ampliación que refieren a esta
+     * (información posterior que se suma sin tocarla).
      */
     public function ampliaciones(): HasMany
     {
-        return $this->hasMany(Ampliacion::class)->orderBy('id');
+        return $this->sobreEsta(TipoNovedad::AMPLIACION);
+    }
+
+    /**
+     * Novedades de un tipo que refieren a esta. Es una relación de novedades
+     * consigo misma, pero la consulta padre puede leer de la vista
+     * novedades_vigentes (con alias `novedades`) y entonces Laravel no la detecta
+     * como tal: sin forzarla, withCount() compararía novedades.id con
+     * novedades.novedad_referida_id de la misma fila.
+     */
+    private function sobreEsta(string $tipo): HasMany
+    {
+        $query = (new self)->newQuery()
+            ->whereIn('tipo_novedad_id', TipoNovedad::query()->select('id')->where('nombre', $tipo))
+            ->orderBy('id');
+
+        return new class($query, $this, 'novedades.novedad_referida_id', 'id') extends HasMany
+        {
+            public function getRelationExistenceQuery(Builder $query, Builder $parentQuery, $columns = ['*']): Builder
+            {
+                return $this->getRelationExistenceQueryForSelfRelation($query, $parentQuery, $columns);
+            }
+        };
+    }
+
+    /**
+     * Motivo de una errata o detalle de una ampliación: la descripción sin
+     * el "Errata sobre AT-2026-0012: " del principio.
+     */
+    public function textoSinReferencia(): string
+    {
+        return preg_replace('/^\S+ sobre AT-\d{4}-\d+: /u', '', (string) $this->descripcion);
     }
 
     /**
@@ -175,7 +239,7 @@ class Evento extends Model
     public function valoresVigentes(): array
     {
         $valores = [
-            'tipo_evento_id' => $this->tipo_evento_id,
+            'tipo_novedad_id' => $this->tipo_novedad_id,
             'fecha_hora' => $this->fecha_hora->format('Y-m-d H:i:s'),
             'punto_monitoreo_id' => $this->punto_monitoreo_id,
             'timestamp_video' => $this->timestamp_video,

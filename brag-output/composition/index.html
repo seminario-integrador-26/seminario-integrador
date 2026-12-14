@@ -181,11 +181,11 @@
         <div class="nav">
           <img src="assets/img/logo.png" alt="" />
           <div class="nav-brand"><b>ATALAYA</b><small>Centro de Monitoreo Urbano · Villa María</small></div>
-          <div class="nav-links"><span class="on">Panel</span><span>Eventos</span><span>Registrar</span><span>Turnos</span></div>
+          <div class="nav-links"><span class="on">Panel</span><span>Novedades</span><span>Registrar</span><span>Turnos</span></div>
           <div class="nav-right"><span class="chip cyan">Turno #42 · 07:00</span><span class="chip">UTC-3 12:08:41</span><span class="chip orange">Supervisor</span></div>
         </div>
         <div class="tele">
-          <div><span class="num">9</span><div><div class="lab">Eventos en turno · <span style="color:var(--cyan)">En vivo</span></div><div class="sub"><span style="color:#F26161">● 3 SEG</span>&nbsp; <span style="color:var(--amber)">● 3 CONV</span>&nbsp; <span style="color:var(--orange)">● 2 PREV</span></div></div></div>
+          <div><span class="num">9</span><div><div class="lab">Novedades en turno · <span style="color:var(--cyan)">En vivo</span></div><div class="sub"><span style="color:#F26161">● 3 SEG</span>&nbsp; <span style="color:var(--amber)">● 3 CONV</span>&nbsp; <span style="color:var(--orange)">● 2 PREV</span></div></div></div>
           <div><span class="num" id="s3-count">394</span><div><div class="lab">Puntos de monitoreo</div><div class="sub" style="color:var(--cyan)">235 municipal · 159 provincial</div></div></div>
           <div><div><div class="lab">Guardia vigente · <span style="color:var(--orange)">Turno #42</span></div><div class="sub">Desde 07:00 · L. Fernández · 05h 08m</div></div></div>
           <div><span class="chip cyan">Consultar</span></div>
@@ -203,7 +203,7 @@
           </div>
         </div>
         <div id="s3-feed">
-          <div id="s3-feedhead"><b>+ FEED DE EVENTOS REGISTRADOS</b><span class="chip cyan">[ + Registrar ]</span></div>
+          <div id="s3-feedhead"><b>+ FEED DE NOVEDADES REGISTRADOS</b><span class="chip cyan">[ + Registrar ]</span></div>
           <div class="card on" id="s3-c1"><div class="row"><span class="code">AT-2026-0137</span><span class="badge b-seg">Seguridad Pública</span></div><div class="tipo">Accidente de tránsito</div><div class="desc">Colisión auto–moto en la intersección.</div><div class="foot"><span>PM-M-014 · Bv. España</span><span>12:08</span></div></div>
           <div class="card" id="s3-c2"><div class="row"><span class="code">AT-2026-0136</span><span class="badge b-conv">Convivencia Urbana</span></div><div class="tipo">Disturbios en vía pública</div><div class="desc">Grupo de personas discutiendo en la vereda.</div><div class="foot"><span>PM-M-087 · Plaza Centenario</span><span>11:47</span></div></div>
           <div class="card" id="s3-c3"><div class="row"><span class="code">AT-2026-0135</span><span class="badge b-prev">Prevención</span></div><div class="tipo">Persona en actitud sospechosa</div><div class="desc">Merodeo entre vehículos estacionados.</div><div class="foot"><span>PM-P-021 · Costanera</span><span>11:15</span></div></div>
@@ -219,14 +219,14 @@
       <div class="nav">
         <img src="assets/img/logo.png" alt="" />
         <div class="nav-brand"><b>ATALAYA</b><small>Centro de Monitoreo Urbano · Villa María</small></div>
-        <div class="nav-links"><span>Panel</span><span>Eventos</span><span class="on">Registrar</span><span>Turnos</span></div>
+        <div class="nav-links"><span>Panel</span><span>Novedades</span><span class="on">Registrar</span><span>Turnos</span></div>
         <div class="nav-right"><span class="chip cyan">Turno #42 · 07:00</span><span class="chip orange">Supervisor</span></div>
       </div>
-      <div class="pagehead">Registrar evento</div>
+      <div class="pagehead">Registrar novedad</div>
       <div id="s4-form">
-        <div class="alert info">Turno #42 abierto a las 07:00 por L. Fernández. El evento quedará asociado a este turno.</div>
+        <div class="alert info">Turno #42 abierto a las 07:00 por L. Fernández. La novedad quedará asociada a este turno.</div>
         <div class="form" id="s4-card">
-          <div><div class="lbl">Tipo de evento <em>*</em></div>
+          <div><div class="lbl">Tipo de novedad <em>*</em></div>
             <div class="field" id="s4-f1"><span class="ph" id="s4-f1-ph">Seleccioná un tipo…</span><span class="val" id="s4-f1-v">Accidente de tránsito &nbsp;<span class="badge b-seg">Seguridad Pública</span></span></div></div>
           <div class="two">
             <div><div class="lbl">Fecha del hecho <em>*</em></div><div class="field"><span class="val">30/09/2026</span></div></div>
@@ -234,9 +234,9 @@
           </div>
           <div><div class="lbl">Punto de monitoreo <em>*</em></div>
             <div class="field" id="s4-f3"><span class="ph" id="s4-f3-ph">Buscar PM…</span><span class="val" id="s4-f3-v">PM-M-014 · Bv. España y Av. Sabattini</span></div></div>
-          <div class="formfoot"><p><span style="color:var(--crimson)">*</span> Obligatorio. El evento no se puede editar una vez registrado.</p><span class="btn" id="s4-btn">Registrar evento</span></div>
+          <div class="formfoot"><p><span style="color:var(--crimson)">*</span> Obligatorio. La novedad no se puede editar una vez registrado.</p><span class="btn" id="s4-btn">Registrar novedad</span></div>
         </div>
-        <div class="alert ok" id="s4-ok">✓ Evento AT-2026-0138 registrado · Turno #42<small>Inmutable: cualquier corrección se hace con fe de errata.</small></div>
+        <div class="alert ok" id="s4-ok">✓ Novedad AT-2026-0138 registrada · Turno #42<small>Inmutable: cualquier corrección se hace con fe de errata.</small></div>
       </div>
       <svg id="s4-cursor" viewBox="0 0 34 44"><path d="M2 2 L2 36 L11 28 L17 42 L23 39 L17 26 L30 26 Z" fill="#fff" stroke="#031427" stroke-width="2.5" stroke-linejoin="round"/></svg>
     </div>
@@ -251,15 +251,15 @@
         <h3>Turno #42 abierto</h3>
         <div class="meta">Desde 07:00 · 30/09/2026</div>
         <div class="tags"><span>L. Fernández</span><span>M. Rossi</span><span>J. Paz</span></div>
-        <div class="note">Todo evento queda atado al turno abierto. Al cerrar, se asientan las novedades para el próximo.</div>
+        <div class="note">Todo novedad queda atado al turno abierto. Al cerrar, se asientan las novedades para el próximo.</div>
       </div>
       <div id="s5-roles">
         <div class="rol" id="s5-r1"><h4>Supervisor</h4><div class="cnt">Registra · turnos</div><ul>
-          <li class="y"><i></i>eventos.registrar</li><li class="y"><i></i>eventos.consultar</li><li class="y"><i></i>erratas.crear</li><li class="y"><i></i>turnos.gestionar</li><li><i></i>usuarios.gestionar</li></ul></div>
+          <li class="y"><i></i>novedades.registrar</li><li class="y"><i></i>novedades.consultar</li><li class="y"><i></i>erratas.crear</li><li class="y"><i></i>turnos.gestionar</li><li><i></i>usuarios.gestionar</li></ul></div>
         <div class="rol" id="s5-r2"><h4>Administrativo</h4><div class="cnt">Solo lectura</div><ul>
-          <li><i></i>eventos.registrar</li><li class="y"><i></i>eventos.consultar</li><li class="y"><i></i>estadisticas.ver</li><li class="y"><i></i>reportes.exportar</li><li><i></i>usuarios.gestionar</li></ul></div>
+          <li><i></i>novedades.registrar</li><li class="y"><i></i>novedades.consultar</li><li class="y"><i></i>estadisticas.ver</li><li class="y"><i></i>reportes.exportar</li><li><i></i>usuarios.gestionar</li></ul></div>
         <div class="rol" id="s5-r3"><h4>Admin. de sistema</h4><div class="cnt">Gestión</div><ul>
-          <li><i></i>eventos.registrar</li><li class="y"><i></i>eventos.consultar</li><li class="y"><i></i>estadisticas.ver</li><li class="y"><i></i>reportes.exportar</li><li class="y"><i></i>usuarios.gestionar</li></ul></div>
+          <li><i></i>novedades.registrar</li><li class="y"><i></i>novedades.consultar</li><li class="y"><i></i>estadisticas.ver</li><li class="y"><i></i>reportes.exportar</li><li class="y"><i></i>usuarios.gestionar</li></ul></div>
       </div>
     </div>
   </section>

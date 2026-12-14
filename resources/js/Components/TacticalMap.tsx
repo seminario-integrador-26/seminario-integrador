@@ -189,7 +189,7 @@ export default function TacticalMap({
                                 </div>
                                 {puedeRegistrar && (
                                     <Link
-                                        href={route('eventos.create', {
+                                        href={route('novedades.create', {
                                             punto_monitoreo_id: pm.id,
                                         })}
                                         className="mt-2 block border border-atalaya-cyan bg-atalaya-cyan/10 px-2 py-1 text-center text-[10px] font-bold uppercase tracking-wider !text-atalaya-cyan transition hover:bg-atalaya-cyan/25"

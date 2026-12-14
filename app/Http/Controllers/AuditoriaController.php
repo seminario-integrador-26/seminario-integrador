@@ -56,7 +56,7 @@ class AuditoriaController extends Controller
             ->all();
 
         $this->auditoria->registrarAccion(
-            AuditoriaAcceso::EVENTO_EXPORTACION,
+            AuditoriaAcceso::ACCION_EXPORTACION,
             $request->user(),
             mb_substr('Exportación del log de auditoría ('.count($filas).' registros).', 0, 500),
         );

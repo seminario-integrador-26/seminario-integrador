@@ -38,7 +38,7 @@ interface Estadisticas {
     por_tipo: { nombre: string; categoria: string; cantidad: number }[];
     por_tipo_punto: Conteo[];
     por_punto: {
-        puntos_con_eventos: number;
+        puntos_con_novedades: number;
         ranking: { id: number; codigo: string; nombre: string; tipo_punto: string; cantidad: number }[];
     };
     evolucion: Tramo[];
@@ -50,7 +50,7 @@ interface Filtros {
     mes: number;
 }
 
-// Colores por grupo de evento (@/catalogos). El grupo SIEMPRE va escrito en
+// Colores por grupo de novedad (@/catalogos). El grupo SIEMPRE va escrito en
 // el eje y en la tabla: el color nunca es la única pista.
 
 const TINTA = {
@@ -329,7 +329,7 @@ export default function Index({ filtros, estadisticas: e }: { filtros: Filtros; 
                                 ))}
                             </div>
                             <p className="mt-4 text-xs text-atalaya-text-dim">
-                                {e.por_punto.puntos_con_eventos} PM con al menos
+                                {e.por_punto.puntos_con_novedades} PM con al menos
                                 una novedad en el período.
                             </p>
                         </Panel>

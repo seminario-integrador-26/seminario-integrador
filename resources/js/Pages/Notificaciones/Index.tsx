@@ -9,7 +9,7 @@ import { Head, router } from '@inertiajs/react';
 import type { Opciones } from '@/types';
 import { useMemo, useState } from 'react';
 
-/** Tipo de evento con el código de su GrupoEvento (GrupoInteresadoController::tipos). */
+/** Tipo de novedad con el código de su GrupoNovedad (GrupoInteresadoController::tipos). */
 interface TipoDestino {
     id: number;
     nombre: string;
@@ -22,22 +22,22 @@ interface GrupoFila {
     identificador_whatsapp: string | null;
     telegram_chat_id: string | null;
     contactos_count: number;
-    tipos_evento_count: number;
+    tipos_novedad_count: number;
     notificaciones_count: number;
 }
 
-/** Fila de grupo_interesado_tipo_evento. */
+/** Fila de grupo_interesado_tipo_novedad. */
 interface Correspondencia {
-    tipo_evento_id: number;
+    tipo_novedad_id: number;
     grupo_interesado_id: number;
 }
 
 const clave = (tipoId: number, grupoId: number) => `${tipoId}:${grupoId}`;
 
-const aConjunto = (pares: Correspondencia[]) => new Set(pares.map((p) => clave(p.tipo_evento_id, p.grupo_interesado_id)));
+const aConjunto = (pares: Correspondencia[]) => new Set(pares.map((p) => clave(p.tipo_novedad_id, p.grupo_interesado_id)));
 
 /**
- * US-028: grupos destinatarios (Telegram / WhatsApp) y matriz de correspondencias tipo de evento → grupo.
+ * US-028: grupos destinatarios (Telegram / WhatsApp) y matriz de correspondencias tipo de novedad → grupo.
  */
 export default function Index({
     grupos,
@@ -85,7 +85,7 @@ export default function Index({
             {
                 correspondencias: [...marcadas].map((k) => {
                     const [tipo, grupo] = k.split(':').map(Number);
-                    return { tipo_evento_id: tipo, grupo_interesado_id: grupo };
+                    return { tipo_novedad_id: tipo, grupo_interesado_id: grupo };
                 }),
             },
             {
@@ -146,7 +146,7 @@ export default function Index({
                                         )}
                                     </Celda>
                                     <Celda alinear="derecha" mono>{g.contactos_count}</Celda>
-                                    <Celda alinear="derecha" mono>{g.tipos_evento_count}</Celda>
+                                    <Celda alinear="derecha" mono>{g.tipos_novedad_count}</Celda>
                                     <Celda alinear="derecha" mono>{g.notificaciones_count}</Celda>
                                     <CeldaAcciones>
                                         <Accion icono="editar" etiqueta={`Editar ${g.nombre}`} href={route('grupos.edit', g.id)} />

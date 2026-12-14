@@ -2,15 +2,15 @@
 
 namespace App\Http\Requests;
 
-use App\Services\EventoService;
+use App\Services\NovedadService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * CU04 / US-008 / US-009: filtros y orden de la consulta de eventos. Todos
- * opcionales. La autorización la resuelve el middleware `permission:eventos.consultar`.
+ * CU04 / US-008 / US-009: filtros y orden de la consulta de novedades. Todos
+ * opcionales. La autorización la resuelve el middleware `permission:novedades.consultar`.
  */
-class BuscarEventosRequest extends FormRequest
+class BuscarNovedadesRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -23,10 +23,10 @@ class BuscarEventosRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'tipo_evento_id' => ['nullable', 'integer', 'exists:tipos_evento,id'],
-            // categorias = códigos de GrupoEvento (selección múltiple).
+            'tipo_novedad_id' => ['nullable', 'integer', 'exists:tipos_novedad,id'],
+            // categorias = códigos de GrupoNovedad (selección múltiple).
             'categorias' => ['nullable', 'array'],
-            'categorias.*' => ['string', 'exists:grupos_evento,codigo'],
+            'categorias.*' => ['string', 'exists:grupos_novedad,codigo'],
             'punto_monitoreo_id' => ['nullable', 'integer', 'exists:puntos_monitoreo,id'],
             // tipo_punto = código de TipoPuntoMonitoreo (municipal | provincial | alarma).
             'tipo_punto' => ['nullable', 'string', 'exists:tipos_punto_monitoreo,codigo'],
@@ -39,8 +39,8 @@ class BuscarEventosRequest extends FormRequest
             'hora_hasta' => ['nullable', 'date_format:H:i'],
             'texto' => ['nullable', 'string', 'max:100'],
             // US-011: con/sin ubicación, solo informativos o sin informativos.
-            'alcance' => ['nullable', Rule::in(EventoService::ALCANCES)],
-            'orden' => ['nullable', Rule::in(EventoService::ORDENES)],
+            'alcance' => ['nullable', Rule::in(NovedadService::ALCANCES)],
+            'orden' => ['nullable', Rule::in(NovedadService::ORDENES)],
             'direccion' => ['nullable', Rule::in(['asc', 'desc'])],
         ];
     }

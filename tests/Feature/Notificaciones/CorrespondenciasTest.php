@@ -3,10 +3,10 @@
 namespace Tests\Feature\Notificaciones;
 
 use App\Models\AuditoriaAcceso;
-use App\Models\Evento;
 use App\Models\GrupoInteresado;
 use App\Models\Notificacion;
-use App\Models\TipoEvento;
+use App\Models\Novedad;
+use App\Models\TipoNovedad;
 use App\Models\User;
 use App\Services\NotificacionService;
 use Database\Seeders\PermissionSeeder;
@@ -17,7 +17,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
- * US-028: grupos de WhatsApp y correspondencias tipo de evento → grupo.
+ * US-028: grupos de WhatsApp y correspondencias tipo de novedad → grupo.
  */
 class CorrespondenciasTest extends TestCase
 {
@@ -25,9 +25,9 @@ class CorrespondenciasTest extends TestCase
 
     private User $admin;
 
-    private TipoEvento $robo;
+    private TipoNovedad $robo;
 
-    private TipoEvento $incendio;
+    private TipoNovedad $incendio;
 
     private GrupoInteresado $policia;
 
@@ -38,11 +38,11 @@ class CorrespondenciasTest extends TestCase
         $this->seed([RoleSeeder::class, PermissionSeeder::class]);
         $this->admin = User::factory()->create()->assignRole('Administrador de sistema');
 
-        $this->robo = TipoEvento::factory()->delGrupo('policia')->create(['nombre' => 'Robo']);
-        $this->incendio = TipoEvento::factory()->delGrupo('policia')->create(['nombre' => 'Incendio']);
+        $this->robo = TipoNovedad::factory()->delGrupo('policia')->create(['nombre' => 'Robo']);
+        $this->incendio = TipoNovedad::factory()->delGrupo('policia')->create(['nombre' => 'Incendio']);
 
         $this->policia = GrupoInteresado::create(['nombre' => 'Policía', 'identificador_whatsapp' => '1203630001']);
-        $this->policia->tiposEvento()->attach($this->robo);
+        $this->policia->tiposNovedad()->attach($this->robo);
     }
 
     /**
@@ -54,14 +54,14 @@ class CorrespondenciasTest extends TestCase
             'nombre' => 'Bomberos',
             'identificador_whatsapp' => '',
             'contactos' => [['nombre' => 'Cuartel central', 'numero_whatsapp' => '5493534000001']],
-            'tipos_evento' => [$this->incendio->id],
+            'tipos_novedad' => [$this->incendio->id],
             ...$cambios,
         ];
     }
 
     private function auditado(string $accion): ?AuditoriaAcceso
     {
-        return AuditoriaAcceso::where('evento', $accion)->latest('id')->first();
+        return AuditoriaAcceso::where('accion', $accion)->latest('id')->first();
     }
 
     // --- Acceso ---------------------------------------------------------------
@@ -80,7 +80,7 @@ class CorrespondenciasTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Notificaciones/Index')
                 ->has('grupos', 1)
-                ->where('grupos.0.tipos_evento_count', 1)
+                ->where('grupos.0.tipos_novedad_count', 1)
                 ->has('tipos', 2)
                 ->has('correspondencias', 1));
     }
@@ -95,8 +95,8 @@ class CorrespondenciasTest extends TestCase
 
         $grupo = GrupoInteresado::where('nombre', 'Bomberos')->firstOrFail();
         $this->assertSame(['5493534000001'], $grupo->destinatarios('whatsapp'));
-        $this->assertEquals([$this->incendio->id], $grupo->tiposEvento->pluck('id')->all());
-        $this->assertNotNull($this->auditado(AuditoriaAcceso::EVENTO_GRUPO_ALTA));
+        $this->assertEquals([$this->incendio->id], $grupo->tiposNovedad->pluck('id')->all());
+        $this->assertNotNull($this->auditado(AuditoriaAcceso::ACCION_GRUPO_ALTA));
     }
 
     public function test_un_grupo_necesita_identificador_o_contactos(): void
@@ -141,20 +141,20 @@ class CorrespondenciasTest extends TestCase
                 'nombre' => 'Policía',
                 'identificador_whatsapp' => '1203630001',
                 'contactos' => [],
-                'tipos_evento' => [$this->robo->id, $this->incendio->id],
+                'tipos_novedad' => [$this->robo->id, $this->incendio->id],
             ])
             ->assertRedirect(route('grupos.index'));
 
-        $this->assertCount(2, $this->policia->tiposEvento()->get());
-        $this->assertStringContainsString('+Incendio', $this->auditado(AuditoriaAcceso::EVENTO_GRUPO_MOD)->descripcion);
+        $this->assertCount(2, $this->policia->tiposNovedad()->get());
+        $this->assertStringContainsString('+Incendio', $this->auditado(AuditoriaAcceso::ACCION_GRUPO_MOD)->descripcion);
     }
 
     public function test_no_se_elimina_un_grupo_que_ya_recibio_notificaciones(): void
     {
         $supervisor = User::factory()->create()->assignRole('Supervisor');
         Notificacion::create([
-            'evento_id' => Evento::factory()->create([
-                'tipo_evento_id' => $this->robo->id,
+            'novedad_id' => Novedad::factory()->create([
+                'tipo_novedad_id' => $this->robo->id,
                 'usuario_id' => $supervisor->id,
             ])->id,
             'grupo_interesado_id' => $this->policia->id,
@@ -177,7 +177,7 @@ class CorrespondenciasTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertModelMissing($this->policia);
-        $this->assertNotNull($this->auditado(AuditoriaAcceso::EVENTO_GRUPO_BAJA));
+        $this->assertNotNull($this->auditado(AuditoriaAcceso::ACCION_GRUPO_BAJA));
     }
 
     // --- Matriz -----------------------------------------------------------------
@@ -186,14 +186,14 @@ class CorrespondenciasTest extends TestCase
     {
         $this->actingAs($this->admin)
             ->put(route('grupos.correspondencias'), ['correspondencias' => [
-                ['tipo_evento_id' => $this->incendio->id, 'grupo_interesado_id' => $this->policia->id],
+                ['tipo_novedad_id' => $this->incendio->id, 'grupo_interesado_id' => $this->policia->id],
             ]])
             ->assertSessionHas('success');
 
-        $this->assertEquals([$this->incendio->id], $this->policia->tiposEvento()->pluck('tipos_evento.id')->all());
+        $this->assertEquals([$this->incendio->id], $this->policia->tiposNovedad()->pluck('tipos_novedad.id')->all());
         $this->assertSame(
             'Policía: +Incendio, −Robo',
-            $this->auditado(AuditoriaAcceso::EVENTO_CORRESPONDENCIAS)->descripcion,
+            $this->auditado(AuditoriaAcceso::ACCION_CORRESPONDENCIAS)->descripcion,
         );
     }
 
@@ -201,11 +201,11 @@ class CorrespondenciasTest extends TestCase
     {
         $this->actingAs($this->admin)
             ->put(route('grupos.correspondencias'), ['correspondencias' => [
-                ['tipo_evento_id' => $this->robo->id, 'grupo_interesado_id' => $this->policia->id],
+                ['tipo_novedad_id' => $this->robo->id, 'grupo_interesado_id' => $this->policia->id],
             ]])
             ->assertSessionHas('success');
 
-        $this->assertNull($this->auditado(AuditoriaAcceso::EVENTO_CORRESPONDENCIAS));
+        $this->assertNull($this->auditado(AuditoriaAcceso::ACCION_CORRESPONDENCIAS));
     }
 
     public function test_vaciar_la_matriz_deja_los_tipos_sin_destinatario(): void
@@ -214,14 +214,14 @@ class CorrespondenciasTest extends TestCase
             ->put(route('grupos.correspondencias'), ['correspondencias' => []])
             ->assertSessionHas('success');
 
-        $this->assertSame(0, $this->policia->tiposEvento()->count());
+        $this->assertSame(0, $this->policia->tiposNovedad()->count());
     }
 
     public function test_notifica_se_deriva_de_la_matriz(): void
     {
         $this->actingAs($this->admin)
             ->put(route('grupos.correspondencias'), ['correspondencias' => [
-                ['tipo_evento_id' => $this->incendio->id, 'grupo_interesado_id' => $this->policia->id],
+                ['tipo_novedad_id' => $this->incendio->id, 'grupo_interesado_id' => $this->policia->id],
             ]]);
 
         $this->assertTrue($this->incendio->fresh()->notifica);
@@ -232,21 +232,21 @@ class CorrespondenciasTest extends TestCase
         $this->assertFalse($this->incendio->fresh()->notifica);
     }
 
-    public function test_el_cambio_rige_para_el_proximo_evento(): void
+    public function test_el_cambio_rige_para_el_proximo_novedad(): void
     {
         Queue::fake();
         $this->actingAs($this->admin)
             ->put(route('grupos.correspondencias'), ['correspondencias' => [
-                ['tipo_evento_id' => $this->incendio->id, 'grupo_interesado_id' => $this->policia->id],
+                ['tipo_novedad_id' => $this->incendio->id, 'grupo_interesado_id' => $this->policia->id],
             ]]);
 
         $supervisor = User::factory()->create()->assignRole('Supervisor');
-        $evento = Evento::factory()->create([
-            'tipo_evento_id' => $this->incendio->id,
+        $novedad = Novedad::factory()->create([
+            'tipo_novedad_id' => $this->incendio->id,
             'usuario_id' => $supervisor->id,
         ]);
 
-        $notificaciones = app(NotificacionService::class)->notificarEvento($evento);
+        $notificaciones = app(NotificacionService::class)->notificarNovedad($novedad);
 
         $this->assertCount(1, $notificaciones);
         $this->assertSame($this->policia->id, $notificaciones->first()->grupo_interesado_id);

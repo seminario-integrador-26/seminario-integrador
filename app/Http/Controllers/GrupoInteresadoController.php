@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditoriaAcceso;
-use App\Models\GrupoEvento;
 use App\Models\GrupoInteresado;
-use App\Models\TipoEvento;
+use App\Models\GrupoNovedad;
+use App\Models\TipoNovedad;
 use App\Services\Auth\AuditoriaAccesoService;
 use App\Services\GrupoInteresadoService;
 use Illuminate\Http\RedirectResponse;
@@ -15,7 +15,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * US-028: grupos destinatarios (Telegram / WhatsApp) y correspondencias tipo de evento → grupo
+ * US-028: grupos destinatarios (Telegram / WhatsApp) y correspondencias tipo de novedad → grupo
  * (permiso notificaciones.configurar, Administrador de sistema).
  * Cada cambio queda en la auditoría.
  */
@@ -30,13 +30,13 @@ class GrupoInteresadoController extends Controller
     {
         return Inertia::render('Notificaciones/Index', [
             'grupos' => GrupoInteresado::query()
-                ->withCount(['contactos', 'tiposEvento', 'notificaciones'])
+                ->withCount(['contactos', 'tiposNovedad', 'notificaciones'])
                 ->orderBy('nombre')
                 ->get(['id', 'nombre', 'identificador_whatsapp', 'telegram_chat_id']),
             'tipos' => $this->tipos(),
-            'correspondencias' => DB::table('grupo_interesado_tipo_evento')
-                ->get(['tipo_evento_id', 'grupo_interesado_id']),
-            'categorias' => GrupoEvento::opciones(),
+            'correspondencias' => DB::table('grupo_interesado_tipo_novedad')
+                ->get(['tipo_novedad_id', 'grupo_interesado_id']),
+            'categorias' => GrupoNovedad::opciones(),
         ]);
     }
 
@@ -51,7 +51,7 @@ class GrupoInteresadoController extends Controller
         $grupo = new GrupoInteresado;
         $this->grupos->guardar($grupo, $datos);
 
-        $this->auditar($request, AuditoriaAcceso::EVENTO_GRUPO_ALTA, "Grupo {$grupo->nombre} creado.");
+        $this->auditar($request, AuditoriaAcceso::ACCION_GRUPO_ALTA, "Grupo {$grupo->nombre} creado.");
 
         return redirect()->route('grupos.index')->with('success', "Grupo {$grupo->nombre} creado.");
     }
@@ -66,14 +66,14 @@ class GrupoInteresadoController extends Controller
         $datos = $request->validate(GrupoInteresadoService::reglas($grupo->id), GrupoInteresadoService::mensajes());
         $cambios = $this->grupos->guardar($grupo, $datos);
 
-        $this->auditar($request, AuditoriaAcceso::EVENTO_GRUPO_MOD, "Grupo {$grupo->nombre} actualizado".($cambios ? ": {$cambios}." : '.'));
+        $this->auditar($request, AuditoriaAcceso::ACCION_GRUPO_MOD, "Grupo {$grupo->nombre} actualizado".($cambios ? ": {$cambios}." : '.'));
 
         return redirect()->route('grupos.index')->with('success', "Grupo {$grupo->nombre} actualizado.");
     }
 
     /**
      * Un grupo con notificaciones enviadas no se borra: son el registro del
-     * resultado de cada evento.
+     * resultado de cada novedad.
      */
     public function destroy(Request $request, GrupoInteresado $grupo): RedirectResponse
     {
@@ -83,7 +83,7 @@ class GrupoInteresadoController extends Controller
 
         $grupo->delete();
         $this->grupos->sincronizarNotifica();
-        $this->auditar($request, AuditoriaAcceso::EVENTO_GRUPO_BAJA, "Grupo {$grupo->nombre} eliminado.");
+        $this->auditar($request, AuditoriaAcceso::ACCION_GRUPO_BAJA, "Grupo {$grupo->nombre} eliminado.");
 
         return back()->with('success', "Grupo {$grupo->nombre} eliminado.");
     }
@@ -95,7 +95,7 @@ class GrupoInteresadoController extends Controller
     {
         $datos = $request->validate([
             'correspondencias' => ['present', 'array'],
-            'correspondencias.*.tipo_evento_id' => ['required', 'integer', 'exists:tipos_evento,id'],
+            'correspondencias.*.tipo_novedad_id' => ['required', 'integer', 'exists:tipos_novedad,id'],
             'correspondencias.*.grupo_interesado_id' => ['required', 'integer', 'exists:grupos_interesados,id'],
         ]);
 
@@ -105,14 +105,14 @@ class GrupoInteresadoController extends Controller
             return back()->with('success', 'No había cambios para guardar.');
         }
 
-        $this->auditar($request, AuditoriaAcceso::EVENTO_CORRESPONDENCIAS, $detalle);
+        $this->auditar($request, AuditoriaAcceso::ACCION_CORRESPONDENCIAS, $detalle);
 
         return back()->with('success', 'Correspondencias guardadas: rigen desde la próxima novedad.');
     }
 
     private function formulario(?GrupoInteresado $grupo): Response
     {
-        $grupo?->load(['contactos:id,grupo_interesado_id,nombre,numero_whatsapp', 'tiposEvento:id']);
+        $grupo?->load(['contactos:id,grupo_interesado_id,nombre,numero_whatsapp', 'tiposNovedad:id']);
 
         return Inertia::render('Notificaciones/Form', [
             'grupo' => $grupo ? [
@@ -121,24 +121,24 @@ class GrupoInteresadoController extends Controller
                 'identificador_whatsapp' => $grupo->identificador_whatsapp,
                 'telegram_chat_id' => $grupo->telegram_chat_id,
                 'contactos' => $grupo->contactos->map->only(['nombre', 'numero_whatsapp'])->values(),
-                'tipos_evento' => $grupo->tiposEvento->pluck('id'),
+                'tipos_novedad' => $grupo->tiposNovedad->pluck('id'),
             ] : null,
             // Un grupo nuevo recibe por defecto la Apertura, el Cierre de turno y la Nota.
-            'tiposPorDefecto' => TipoEvento::sinCamaraIds(),
+            'tiposPorDefecto' => TipoNovedad::sinCamaraIds(),
             'tipos' => $this->tipos(),
-            'categorias' => GrupoEvento::opciones(),
+            'categorias' => GrupoNovedad::opciones(),
         ]);
     }
 
     /**
-     * Tipos con `categoria` = código de su GrupoEvento (para agruparlos en la UI).
+     * Tipos con `categoria` = código de su GrupoNovedad (para agruparlos en la UI).
      */
     private function tipos()
     {
-        return TipoEvento::with('grupoEvento:id,codigo')
+        return TipoNovedad::with('grupoNovedad:id,codigo')
             ->orderBy('nombre')
-            ->get(['id', 'nombre', 'grupo_evento_id'])
-            ->map(fn (TipoEvento $t) => ['id' => $t->id, 'nombre' => $t->nombre, 'categoria' => $t->grupoEvento->codigo]);
+            ->get(['id', 'nombre', 'grupo_novedad_id'])
+            ->map(fn (TipoNovedad $t) => ['id' => $t->id, 'nombre' => $t->nombre, 'categoria' => $t->grupoNovedad->codigo]);
     }
 
     private function auditar(Request $request, string $accion, string $detalle): void

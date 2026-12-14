@@ -40,7 +40,7 @@ class HandleInertiaRequests extends Middleware
                 'roles' => $user ? $user->getRoleNames() : [],
                 'permissions' => $user ? $user->getAllPermissions()->pluck('name') : [],
             ],
-            // US-007: notificaciones fallidas de los eventos del Supervisor (alerta visual).
+            // US-007: notificaciones fallidas de las novedades del Supervisor (alerta visual).
             'notificacionesFallidas' => fn () => $user && $user->hasRole('Supervisor')
                 ? app(NotificacionService::class)->fallidasDe($user)
                 : 0,
@@ -48,8 +48,8 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
-                // US-003: id del evento recién registrado (enlace "Ver evento").
-                'eventoRegistrado' => fn () => $request->session()->get('eventoRegistrado'),
+                // US-003: id de la novedad recién registrado (enlace "Ver novedad").
+                'novedadRegistrada' => fn () => $request->session()->get('novedadRegistrada'),
                 // US-024: detalle fila por fila de una importación de PMs rechazada.
                 'erroresImportacion' => fn () => $request->session()->get('erroresImportacion'),
             ],

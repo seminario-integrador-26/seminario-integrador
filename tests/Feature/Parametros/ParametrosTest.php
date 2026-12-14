@@ -78,7 +78,7 @@ class ParametrosTest extends TestCase
         $this->assertSame(1, Parametro::count()); // solo se persiste lo que cambió
         $this->assertSame(
             'Tiempo de bloqueo de cuenta: 15 → 20 minutos',
-            AuditoriaAcceso::where('evento', AuditoriaAcceso::EVENTO_PARAMETROS)->value('descripcion'),
+            AuditoriaAcceso::where('accion', AuditoriaAcceso::ACCION_PARAMETROS)->value('descripcion'),
         );
     }
 
@@ -88,7 +88,7 @@ class ParametrosTest extends TestCase
             ->put(route('parametros.update'), $this->valores())
             ->assertSessionHas('success');
 
-        $this->assertFalse(AuditoriaAcceso::where('evento', AuditoriaAcceso::EVENTO_PARAMETROS)->exists());
+        $this->assertFalse(AuditoriaAcceso::where('accion', AuditoriaAcceso::ACCION_PARAMETROS)->exists());
     }
 
     public function test_valida_el_rango_de_cada_parametro(): void

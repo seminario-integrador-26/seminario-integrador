@@ -47,7 +47,7 @@ class RolController extends Controller
     public function storePermiso(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            // Convención: dominio.accion en minúsculas (p. ej. eventos.consultar).
+            // Convención: dominio.accion en minúsculas (p. ej. novedades.consultar).
             'name' => [
                 'required', 'string', 'max:100',
                 'regex:/^[a-z_]+\.[a-z_]+$/',
@@ -60,7 +60,7 @@ class RolController extends Controller
         $this->roles->crearPermiso($data['name']);
 
         $this->auditoria->registrarAccion(
-            AuditoriaAcceso::EVENTO_ALTA_PERMISO,
+            AuditoriaAcceso::ACCION_ALTA_PERMISO,
             Auth::user(),
             "Alta del permiso {$data['name']}.",
         );
@@ -78,7 +78,7 @@ class RolController extends Controller
         $this->roles->sincronizarPermisos($role, $data['permisos']);
 
         $this->auditoria->registrarAccion(
-            AuditoriaAcceso::EVENTO_MOD_PERMISOS,
+            AuditoriaAcceso::ACCION_MOD_PERMISOS,
             Auth::user(),
             "Permisos del rol {$role->name} actualizados.",
         );

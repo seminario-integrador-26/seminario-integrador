@@ -56,7 +56,7 @@ class ParametroController extends Controller
             return "{$d['etiqueta']}: {$anteriores[$clave]} → {$valor} {$d['unidad']}";
         })->implode('; ');
 
-        $this->auditoria->registrarAccion(AuditoriaAcceso::EVENTO_PARAMETROS, $request->user(), $detalle);
+        $this->auditoria->registrarAccion(AuditoriaAcceso::ACCION_PARAMETROS, $request->user(), $detalle);
 
         return back()->with('success', 'Parámetros guardados.');
     }

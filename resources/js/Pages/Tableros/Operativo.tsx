@@ -38,7 +38,7 @@ interface Tablero {
         pendientes: number;
         efectividad: number | null;
         canal: string;
-        ultimas_fallidas: { id: number; evento_id: number; codigo: string | null; grupo: string | null; error: string | null; hora: string }[];
+        ultimas_fallidas: { id: number; novedad_id: number; codigo: string | null; grupo: string | null; error: string | null; hora: string }[];
     };
     feed: {
         id: number;
@@ -186,7 +186,7 @@ export default function Operativo({ tablero: t, intervaloRefresco }: Props) {
                             </p>
                         </Tarjeta>
 
-                        {/* KPI 3: distribución por grupo de evento, últimas 24 h. */}
+                        {/* KPI 3: distribución por grupo de novedad, últimas 24 h. */}
                         <Tarjeta titulo="Últimas 24 horas" nota={`${totalDistribucion} novedades por grupo`}>
                             {totalDistribucion === 0 ? (
                                 <p className="py-10 text-center text-sm text-atalaya-text-dim">Sin novedades en las últimas 24 horas.</p>
@@ -292,7 +292,7 @@ export default function Operativo({ tablero: t, intervaloRefresco }: Props) {
                                                 return (
                                                     <tr
                                                         key={e.id}
-                                                        onClick={() => router.visit(route('eventos.show', e.id))}
+                                                        onClick={() => router.visit(route('novedades.show', e.id))}
                                                         className="cursor-pointer hover:bg-atalaya-elevated/60"
                                                     >
                                                         <td className="whitespace-nowrap py-2 pr-3 font-mono text-white">
@@ -333,7 +333,7 @@ export default function Operativo({ tablero: t, intervaloRefresco }: Props) {
                                     {n.ultimas_fallidas.map((f) => (
                                         <li key={f.id}>
                                             <Link
-                                                href={route('eventos.show', f.evento_id)}
+                                                href={route('novedades.show', f.novedad_id)}
                                                 className="block border border-atalaya-crimson/50 bg-atalaya-crimson/10 px-3 py-2 text-xs hover:border-atalaya-crimson"
                                             >
                                                 <span className="font-mono font-bold text-white">{f.codigo}</span>

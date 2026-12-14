@@ -2,11 +2,11 @@
 
 namespace App\Services;
 
-use App\Events\EventoRegistrado;
-use App\Models\Evento;
-use App\Models\GrupoEvento;
+use App\Events\NovedadRegistrada;
+use App\Models\GrupoNovedad;
+use App\Models\Novedad;
 use App\Models\PuntoMonitoreo;
-use App\Models\TipoEvento;
+use App\Models\TipoNovedad;
 use App\Models\TipoPuntoMonitoreo;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -17,16 +17,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Lógica de negocio del registro y consulta de eventos.
+ * Lógica de negocio del registro y consulta de novedades.
  *
- * SINGLE RESPONSIBILITY: sólo eventos. Correcciones -> ErrataService.
- * OBSERVER: NO notifica de forma directa. Al persistir un Evento dispara el
- * evento de dominio EventoRegistrado y un Listener en cola se encarga de la
- * notificación (si WhatsApp falla, el evento igual queda guardado).
+ * SINGLE RESPONSIBILITY: sólo novedades. Correcciones -> ErrataService.
+ * OBSERVER: NO notifica de forma directa. Al persistir un Novedad dispara el
+ * novedad de dominio NovedadRegistrada y un Listener en cola se encarga de la
+ * notificación (si WhatsApp falla, la novedad igual queda guardada).
  *
- * REGLA DE NEGOCIO: los eventos son INMUTABLES. Este service NO expone update().
+ * REGLA DE NEGOCIO: las novedades son INMUTABLES. Este service NO expone update().
  */
-class EventoService
+class NovedadService
 {
     /**
      * Columnas por las que se puede ordenar la consulta (US-009).
@@ -34,29 +34,29 @@ class EventoService
     public const ORDENES = ['id', 'fecha_hora', 'tipo', 'punto', 'autor'];
 
     /**
-     * Valores del filtro de US-011 (eventos informativos / sin ubicación).
+     * Valores del filtro de US-011 (novedades informativas / sin ubicación).
      */
     public const ALCANCES = ['con_ubicacion', 'sin_ubicacion', 'informativos', 'sin_informativos'];
 
     /**
-     * US-003: registra un evento a nombre de su autor. Que haya un turno
-     * abierto lo valida StoreEventoRequest: abrir y cerrar el turno también
-     * son eventos (Apertura de turno / Cierre de turno, ver LibroGuardiaService).
+     * US-003: registra una novedad a nombre de su autor. Que haya un turno
+     * abierto lo valida StoreNovedadRequest: abrir y cerrar el turno también
+     * son novedades (Apertura de turno / Cierre de turno, ver LibroGuardiaService).
      *
-     * @param  array{tipo_evento_id: int, fecha: string, hora: string, punto_monitoreo_id?: int|null, franja?: string|null, grupo_guardia?: int|null, descripcion?: string|null}  $datos
+     * @param  array{tipo_novedad_id: int, fecha: string, hora: string, punto_monitoreo_id?: int|null, franja?: string|null, grupo_guardia?: int|null, descripcion?: string|null}  $datos
      */
-    public function registrar(array $datos, User $autor): Evento
+    public function registrar(array $datos, User $autor): Novedad
     {
-        $evento = DB::transaction(function () use ($datos, $autor) {
-            $this->bloquearTurno((int) $datos['tipo_evento_id']);
+        $novedad = DB::transaction(function () use ($datos, $autor) {
+            $this->bloquearTurno((int) $datos['tipo_novedad_id']);
 
             return $this->crear($datos, $autor);
         });
 
         // El listener en cola notifica (Observer).
-        EventoRegistrado::dispatch($evento);
+        NovedadRegistrada::dispatch($novedad);
 
-        return $evento;
+        return $novedad;
     }
 
     /**
@@ -66,7 +66,7 @@ class EventoService
      */
     private function bloquearTurno(int $tipoId): void
     {
-        $tipo = TipoEvento::whereKey($tipoId)->lockForUpdate()->first();
+        $tipo = TipoNovedad::whereKey($tipoId)->lockForUpdate()->first();
 
         if (! $tipo?->esDeTurno()) {
             return;
@@ -74,15 +74,15 @@ class EventoService
 
         $abierto = app(LibroGuardiaService::class)->aperturaVigente() !== null;
 
-        if ($tipo->nombre === TipoEvento::APERTURA_TURNO && $abierto) {
+        if ($tipo->nombre === TipoNovedad::APERTURA_TURNO && $abierto) {
             throw ValidationException::withMessages([
-                'tipo_evento_id' => 'Ya hay un turno abierto: registrá el Cierre de turno antes de abrir otro.',
+                'tipo_novedad_id' => 'Ya hay un turno abierto: registrá el Cierre de turno antes de abrir otro.',
             ]);
         }
 
-        if ($tipo->nombre === TipoEvento::CIERRE_TURNO && ! $abierto) {
+        if ($tipo->nombre === TipoNovedad::CIERRE_TURNO && ! $abierto) {
             throw ValidationException::withMessages([
-                'tipo_evento_id' => 'No hay un turno abierto para cerrar.',
+                'tipo_novedad_id' => 'No hay un turno abierto para cerrar.',
             ]);
         }
     }
@@ -90,12 +90,12 @@ class EventoService
     /**
      * @param  array<string, mixed>  $datos
      */
-    private function crear(array $datos, User $autor): Evento
+    private function crear(array $datos, User $autor): Novedad
     {
         $puntoMonitoreoId = $datos['punto_monitoreo_id'] ?? null;
 
-        return Evento::create([
-            'tipo_evento_id' => $datos['tipo_evento_id'],
+        return Novedad::create([
+            'tipo_novedad_id' => $datos['tipo_novedad_id'],
             'punto_monitoreo_id' => $puntoMonitoreoId,
             // Con PM, el barrio sale del PM; la dirección se guarda igual (opcional).
             'barrio_id' => $puntoMonitoreoId ? null : ($datos['barrio_id'] ?? null),
@@ -110,49 +110,50 @@ class EventoService
     }
 
     /**
-     * Evento interno que registra el sistema (la constancia de una fe de
+     * Novedad interna que registra el sistema (la constancia de una fe de
      * errata o de una ampliación): con la hora actual, sin ubicación, y se
      * notifica como cualquier otro según la matriz de Notificaciones.
      */
-    public function registrarConstancia(string $tipo, string $descripcion, User $autor): Evento
+    public function registrarConstancia(string $tipo, string $descripcion, User $autor, ?Novedad $referido = null): Novedad
     {
-        $evento = Evento::create([
-            'tipo_evento_id' => TipoEvento::interno($tipo),
+        $novedad = Novedad::create([
+            'tipo_novedad_id' => TipoNovedad::interno($tipo),
             'usuario_id' => $autor->id,
+            'novedad_referida_id' => $referido?->id,
             'fecha_hora' => Carbon::now()->startOfSecond(),
             'descripcion' => $descripcion,
         ]);
 
-        EventoRegistrado::dispatch($evento);
+        NovedadRegistrada::dispatch($novedad);
 
-        return $evento;
+        return $novedad;
     }
 
     /**
-     * Las constancias (eventos internos Errata y Ampliación) las crea el
+     * Las constancias (novedades internas Errata y Ampliación) las crea el
      * sistema: no se cargan a mano ni se amplían (sí se les hace errata).
      */
-    public function esConstancia(Evento $evento): bool
+    public function esConstancia(Novedad $novedad): bool
     {
-        return in_array($evento->tipo_evento_id, TipoEvento::constanciaIds(), true);
+        return in_array($novedad->tipo_novedad_id, TipoNovedad::constanciaIds(), true);
     }
 
     /**
-     * Tipos para selects; `categoria` es el código de su GrupoEvento. Con
+     * Tipos para selects; `categoria` es el código de su GrupoNovedad. Con
      * `$cargables`, sin las constancias Errata y Ampliación (no se cargan a mano).
      *
      * @return Collection<int, array{id: int, nombre: string, categoria: string, requiere_ubicacion: bool}>
      */
-    public function tiposEvento(bool $cargables = false): Collection
+    public function tiposNovedad(bool $cargables = false): Collection
     {
-        return TipoEvento::with('grupoEvento:id,codigo')
-            ->when($cargables, fn (Builder $q) => $q->whereKeyNot(TipoEvento::constanciaIds()))
+        return TipoNovedad::with('grupoNovedad:id,codigo')
+            ->when($cargables, fn (Builder $q) => $q->whereKeyNot(TipoNovedad::constanciaIds()))
             ->orderBy('nombre')
-            ->get(['id', 'nombre', 'grupo_evento_id', 'requiere_ubicacion'])
-            ->map(fn (TipoEvento $t) => [
+            ->get(['id', 'nombre', 'grupo_novedad_id', 'requiere_ubicacion'])
+            ->map(fn (TipoNovedad $t) => [
                 'id' => $t->id,
                 'nombre' => $t->nombre,
-                'categoria' => $t->grupoEvento->codigo,
+                'categoria' => $t->grupoNovedad->codigo,
                 'requiere_ubicacion' => $t->requiere_ubicacion,
                 'sin_camara' => $t->sinCamara(),
             ])
@@ -168,13 +169,13 @@ class EventoService
     }
 
     /**
-     * US-010: evento con todo lo necesario para mostrar su detalle.
+     * US-010: novedad con todo lo necesario para mostrar su detalle.
      */
-    public function detalle(Evento $evento): Evento
+    public function detalle(Novedad $novedad): Novedad
     {
-        return $evento->load([
-            'tipoEvento:id,nombre,grupo_evento_id,requiere_ubicacion,es_cuantificable',
-            'tipoEvento.grupoEvento:id,codigo,nombre',
+        return $novedad->load([
+            'tipoNovedad:id,nombre,grupo_novedad_id,requiere_ubicacion,es_cuantificable',
+            'tipoNovedad.grupoNovedad:id,codigo,nombre',
             'puntoMonitoreo:id,codigo,nombre,tipo_punto_monitoreo_id,barrio_id,cuadrante_id,latitud,longitud',
             'puntoMonitoreo.tipoPuntoMonitoreo:id,codigo,nombre',
             'puntoMonitoreo.barrio:id,nombre',
@@ -182,27 +183,27 @@ class EventoService
             'barrio:id,nombre',
             'usuario:id,name',
             'notificaciones.grupoInteresado:id,nombre',
-            'erratas.autor:id,name',
-            'ampliaciones.autor:id,name',
+            'erratas.usuario:id,name',
+            'ampliaciones.usuario:id,name',
         ]);
     }
 
     /**
-     * CU04: eventos registrados, del más reciente al más antiguo.
+     * CU04: novedades registradas, de la más reciente a la más antigua.
      * `hasta` incluye el día completo.
      *
      * US-008: todos los filtros se combinan (AND).
      *
      * @param  array<string, mixed>  $filtros
-     * @return LengthAwarePaginator<int, Evento>
+     * @return LengthAwarePaginator<int, Novedad>
      */
     public function buscar(array $filtros, User $consultante, int $porPagina = 20): LengthAwarePaginator
     {
         return $this->consulta($filtros, $consultante)
-            ->select('eventos.*')
+            ->select('novedades.*')
             ->withCount('erratas')
             ->with([
-                'notificaciones:id,evento_id,grupo_interesado_id,estado,intentos,error',
+                'notificaciones:id,novedad_id,grupo_interesado_id,estado,intentos,error',
                 'notificaciones.grupoInteresado:id,nombre',
             ])
             ->paginate($porPagina)
@@ -210,11 +211,11 @@ class EventoService
     }
 
     /**
-     * US-013: todos los eventos que coinciden con los filtros, sin límite ni
+     * US-013: todas las novedades que coinciden con los filtros, sin límite ni
      * paginación, en el mismo orden que la consulta.
      *
      * @param  array<string, mixed>  $filtros
-     * @return Collection<int, Evento>
+     * @return Collection<int, Novedad>
      */
     public function paraExportar(array $filtros, User $consultante): Collection
     {
@@ -225,30 +226,30 @@ class EventoService
      * Consulta filtrada y ordenada, respetando el alcance del usuario.
      *
      * @param  array<string, mixed>  $filtros
-     * @return Builder<Evento>
+     * @return Builder<Novedad>
      */
     private function consulta(array $filtros, User $consultante): Builder
     {
         return $this->visiblesPara($consultante)
             ->with([
-                'tipoEvento:id,nombre,grupo_evento_id,es_cuantificable',
-                'tipoEvento.grupoEvento:id,codigo,nombre',
+                'tipoNovedad:id,nombre,grupo_novedad_id,es_cuantificable',
+                'tipoNovedad.grupoNovedad:id,codigo,nombre',
                 'puntoMonitoreo:id,codigo,nombre,tipo_punto_monitoreo_id,barrio_id',
                 'puntoMonitoreo.tipoPuntoMonitoreo:id,codigo,nombre',
                 'puntoMonitoreo.barrio:id,nombre',
                 'barrio:id,nombre',
                 'usuario:id,name',
             ])
-            ->when($filtros['tipo_evento_id'] ?? null, fn (Builder $q, $id) => $q->where('tipo_evento_id', (int) $id))
+            ->when($filtros['tipo_novedad_id'] ?? null, fn (Builder $q, $id) => $q->where('tipo_novedad_id', (int) $id))
             ->when($filtros['categorias'] ?? null, fn (Builder $q, array $categorias) => $q
-                ->whereHas('tipoEvento.grupoEvento', fn (Builder $g) => $g->whereIn('codigo', $categorias)))
+                ->whereHas('tipoNovedad.grupoNovedad', fn (Builder $g) => $g->whereIn('codigo', $categorias)))
             ->when($filtros['punto_monitoreo_id'] ?? null, fn (Builder $q, $id) => $q->where('punto_monitoreo_id', (int) $id))
             ->when($filtros['tipo_punto'] ?? null, fn (Builder $q, $tipo) => $q
                 ->whereHas('puntoMonitoreo.tipoPuntoMonitoreo', fn (Builder $t) => $t->where('codigo', $tipo)))
             // Barrio del PM o, sin PM, el cargado a mano.
             ->when($filtros['barrio_id'] ?? null, fn (Builder $q, $id) => $q->where(fn (Builder $b) => $b
                 ->whereHas('puntoMonitoreo', fn (Builder $p) => $p->where('barrio_id', $id))
-                ->orWhere('eventos.barrio_id', (int) $id)))
+                ->orWhere('novedades.barrio_id', (int) $id)))
             ->when($filtros['cuadrante_id'] ?? null, fn (Builder $q, $id) => $q
                 ->whereHas('puntoMonitoreo', fn (Builder $p) => $p->where('cuadrante_id', $id)))
             ->when($filtros['desde'] ?? null, fn (Builder $q, $desde) => $q
@@ -289,7 +290,7 @@ class EventoService
     }
 
     /**
-     * US-011: eventos informativos (tipo no cuantificable) y sin ubicación,
+     * US-011: novedades informativas (tipo no cuantificable) y sin ubicación,
      * por separado o excluidos.
      */
     private function filtrarAlcance(Builder $query, ?string $alcance): void
@@ -299,8 +300,8 @@ class EventoService
         match ($alcance) {
             'con_ubicacion' => $query->whereNotNull('punto_monitoreo_id'),
             'sin_ubicacion' => $query->whereNull('punto_monitoreo_id'),
-            'informativos' => $query->whereHas('tipoEvento', $informativo),
-            'sin_informativos' => $query->whereDoesntHave('tipoEvento', $informativo),
+            'informativos' => $query->whereHas('tipoNovedad', $informativo),
+            'sin_informativos' => $query->whereDoesntHave('tipoNovedad', $informativo),
             default => null,
         };
     }
@@ -316,15 +317,15 @@ class EventoService
         match ($orden) {
             'id' => $query->orderBy('id', $direccion),
             'tipo' => $query->orderBy(
-                TipoEvento::select('nombre')->whereColumn('tipos_evento.id', 'eventos.tipo_evento_id'),
+                TipoNovedad::select('nombre')->whereColumn('tipos_novedad.id', 'novedades.tipo_novedad_id'),
                 $direccion,
             ),
             'punto' => $query->orderBy(
-                PuntoMonitoreo::select('codigo')->whereColumn('puntos_monitoreo.id', 'eventos.punto_monitoreo_id'),
+                PuntoMonitoreo::select('codigo')->whereColumn('puntos_monitoreo.id', 'novedades.punto_monitoreo_id'),
                 $direccion,
             ),
             'autor' => $query->orderBy(
-                User::select('name')->whereColumn('users.id', 'eventos.usuario_id'),
+                User::select('name')->whereColumn('users.id', 'novedades.usuario_id'),
                 $direccion,
             ),
             default => $query->orderBy('fecha_hora', $direccion),
@@ -335,26 +336,26 @@ class EventoService
     }
 
     /**
-     * Alcance de la consulta: todos los roles con `eventos.consultar` ven el
+     * Alcance de la consulta: todos los roles con `novedades.consultar` ven el
      * libro completo (decisión 2026-10-23: sin turnos, el Supervisor ya no se
      * limita a su turno). Lista, filtra y exporta los valores vigentes (con fe
      * de errata).
      *
-     * @return Builder<Evento>
+     * @return Builder<Novedad>
      */
     public function visiblesPara(User $consultante): Builder
     {
-        return Evento::vigentes();
+        return Novedad::vigentes();
     }
 
-    public function puedeVer(User $consultante, Evento $evento): bool
+    public function puedeVer(User $consultante, Novedad $novedad): bool
     {
-        return $this->visiblesPara($consultante)->whereKey($evento->id)->exists();
+        return $this->visiblesPara($consultante)->whereKey($novedad->id)->exists();
     }
 
     /**
      * Fe de errata (decisión del equipo 2026-10-15): el Supervisor corrige
-     * cualquier evento, incluso de otros supervisores (auditado).
+     * cualquier novedad, incluso de otros supervisores (auditado).
      */
     public function puedeCorregir(User $usuario): bool
     {
@@ -363,7 +364,7 @@ class EventoService
 
     /**
      * Ampliación: como la fe de errata, el Supervisor amplía cualquier
-     * evento, incluso de otros supervisores (auditado).
+     * novedad, incluso de otros supervisores (auditado).
      */
     public function puedeAmpliar(User $usuario): bool
     {
@@ -377,37 +378,37 @@ class EventoService
      *
      * @return array<string, mixed>
      */
-    public function formularioSobre(Evento $evento): array
+    public function formularioSobre(Novedad $novedad): array
     {
-        $vigentes = $evento->load('erratas')->valoresVigentes();
+        $vigentes = $novedad->load('erratas')->valoresVigentes();
         $fechaHora = Carbon::parse($vigentes['fecha_hora']);
 
         return [
-            'evento' => [
-                'id' => $evento->id,
-                'tipo_evento_id' => (int) $vigentes['tipo_evento_id'],
+            'novedad' => [
+                'id' => $novedad->id,
+                'tipo_novedad_id' => (int) $vigentes['tipo_novedad_id'],
                 'fecha' => $fechaHora->format('Y-m-d'),
                 'hora' => $fechaHora->format('H:i:s'),
                 'punto_monitoreo_id' => $vigentes['punto_monitoreo_id'] ? (int) $vigentes['punto_monitoreo_id'] : null,
                 'descripcion' => $vigentes['descripcion'],
                 // Sin PM: dirección y barrio cargados a mano.
-                'ubicacion' => $evento->load('barrio:id,nombre')->ubicacion(),
+                'ubicacion' => $novedad->load('barrio:id,nombre')->ubicacion(),
             ],
             // Todos los tipos: solo se usan para mostrar el de la novedad, que
             // puede ser una constancia (errata sobre una errata).
-            'tipos' => $this->tiposEvento(),
-            'categorias' => GrupoEvento::opciones(),
+            'tipos' => $this->tiposNovedad(),
+            'categorias' => GrupoNovedad::opciones(),
             'puntos' => $this->puntosMonitoreo(),
             'tiposPunto' => TipoPuntoMonitoreo::opciones(),
         ];
     }
 
     /**
-     * Detalle de un evento: lo que puede consultar o, si no, lo que puede
+     * Detalle de una novedad: lo que puede consultar o, si no, lo que puede
      * corregir (para ver qué está corrigiendo y su historial).
      */
-    public function puedeVerDetalle(User $usuario, Evento $evento): bool
+    public function puedeVerDetalle(User $usuario, Novedad $novedad): bool
     {
-        return $this->puedeCorregir($usuario) || $this->puedeAmpliar($usuario) || $this->puedeVer($usuario, $evento);
+        return $this->puedeCorregir($usuario) || $this->puedeAmpliar($usuario) || $this->puedeVer($usuario, $novedad);
     }
 }

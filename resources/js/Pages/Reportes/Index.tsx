@@ -9,7 +9,7 @@ import { Head, router } from '@inertiajs/react';
 
 /** Apertura de turno y su cierre (LibroGuardiaService::aperturas). */
 interface Guardia {
-    /** Número del evento Apertura de turno. */
+    /** Número de la novedad Apertura de turno. */
     id: number;
     /** dd/mm/aaaa */
     fecha: string;
@@ -21,7 +21,7 @@ interface Guardia {
     supervisor: string | null;
     /** "Mañana · Grupo 2" */
     guardia: string | null;
-    eventos: number | null;
+    novedades: number | null;
 }
 
 /**
@@ -100,7 +100,7 @@ export default function Index({ turnos, filtros }: { turnos: Paginador<Guardia>;
                                     </Celda>
                                     <Celda nowrap>{t.guardia ?? '—'}</Celda>
                                     <Celda>{t.supervisor}</Celda>
-                                    <Celda alinear="derecha" mono>{t.eventos ?? '—'}</Celda>
+                                    <Celda alinear="derecha" mono>{t.novedades ?? '—'}</Celda>
                                     <CeldaAcciones>
                                         {t.fin && (
                                             <Accion

@@ -58,7 +58,7 @@ class TokenApiController extends Controller
         $token = $this->tokens->emitir($duenio, $datos['nombre'], $datos['dias'] ?? null);
 
         $this->auditoria->registrarAccion(
-            AuditoriaAcceso::EVENTO_TOKEN_ALTA,
+            AuditoriaAcceso::ACCION_TOKEN_ALTA,
             $request->user(),
             mb_strimwidth(
                 "Token de API \"{$datos['nombre']}\" para {$duenio->username}"
@@ -81,7 +81,7 @@ class TokenApiController extends Controller
         $this->tokens->revocar($token);
 
         $this->auditoria->registrarAccion(
-            AuditoriaAcceso::EVENTO_TOKEN_BAJA,
+            AuditoriaAcceso::ACCION_TOKEN_BAJA,
             $request->user(),
             mb_strimwidth("Token de API \"{$nombre}\" revocado.", 0, 500, '…'),
         );

@@ -5,17 +5,20 @@ arquitectura**. Si algo cambia por requerimientos, actualizar este archivo.
 
 ## Dominio
 
-Plataforma web para la gestión de eventos detectados por el Sistema de
+Plataforma web para la gestión de novedades detectadas por el Sistema de
 Videovigilancia del Centro de Monitoreo de la Municipalidad de Villa María
 (UTN FRVM — Seminario Integrador): registro, clasificación, localización,
 notificación y consulta. Reemplaza el triple registro actual (libro de guardia
 a mano, sistema de conteo, WhatsApp) por un único registro centralizado.
 
-**Vocabulario (decisión 2026-10-28).** En todo texto visible (UI, PDF,
-exportaciones, notificaciones, mensajes de validación) se dice **Novedad**,
-nunca "evento" ni "hecho". En el código, la base y la API pública sigue siendo
-`Evento` / `eventos`. Las URLs web también dicen `/novedades` (decisión
-2026-12-09; los nombres de ruta siguen `eventos.*` y `/eventos` redirige).
+**Vocabulario: Novedad en todo (decisiones 2026-10-28 y 2026-12-13).** Se dice
+**Novedad**, nunca "evento" ni "hecho": en el texto visible (UI, PDF,
+exportaciones, notificaciones, validaciones) y también en el código, la base
+y la API (modelo `Novedad`, tablas `novedades` / `tipos_novedad` /
+`grupos_novedad`, rutas `novedades.*`, `/api/v1/novedades`). Quedan por
+compatibilidad: `/eventos` redirige a `/novedades` y `/api/v1/eventos` responde
+igual que `/api/v1/novedades` (deprecada). En `auditoria_accesos` la acción
+auditada es la columna `accion` (constantes `AuditoriaAcceso::ACCION_*`).
 
 **Alarmas comunitarias fuera de alcance (decisión 2026-12-09).** Su tipo de PM
 queda inactivo (`tipos_punto_monitoreo.activo`) y sus PMs no se ven en ningún
@@ -29,16 +32,16 @@ filtran por `activo`). Los datos se conservan.
 
 Roles vía `spatie/laravel-permission` — **solo estos tres**:
 
-- **Supervisor** — registra eventos (tipo, fecha, horario, ubicación si
-  corresponde; evento **inmutable**); genera la **fe de errata**; abre y cierra
-  el **turno de guardia** registrando los eventos internos Apertura de turno /
-  Cierre de turno. Al registrar un evento se dispara la notificación
+- **Supervisor** — registra novedades (tipo, fecha, horario, ubicación si
+  corresponde; novedad **inmutable**); genera la **fe de errata**; abre y cierra
+  el **turno de guardia** registrando las novedades internas Apertura de turno /
+  Cierre de turno. Al registrar una novedad se dispara la notificación
   automática (Telegram o WhatsApp) según la matriz de Notificaciones.
 - **Administrativo** — **solo visualización**: consulta registros,
   búsquedas/filtros, estadísticas y dashboards, y exporta a `.xlsx` y PDF.
-  **No** administra usuarios ni tipos de evento.
+  **No** administra usuarios ni tipos de novedad.
 - **Administrador de sistema** — todo lo del Administrativo **más** la gestión: administra
-  usuarios/roles y tipos de evento. Hereda lo que el dominio original llamaba
+  usuarios/roles y tipos de novedad. Hereda lo que el dominio original llamaba
   "Administrador".
 
 **Autenticación (US-001).** El login es por **nombre de usuario** (`username`) y
@@ -49,43 +52,46 @@ por email vía el flujo estándar de reseteo).
 
 ## Reglas de negocio (no negociables)
 
-1. **Eventos inmutables.** No se editan ni se eliminan; se corrigen con **fe de
-   errata**: registro separado que referencia al original y guarda **solo el
-   motivo** y el autor; los datos del evento quedan bloqueados (decisión
-   2026-10-23). Las erratas anteriores con campo, valor anterior y valor nuevo
-   siguen aplicando: para leer estadísticas, mapa, exportaciones y API usar
-   `Evento::vigentes()` (vista `eventos_vigentes`), no `Evento::query()`.
-   La información posterior (qué pasó después) se suma con una **ampliación**
-   (tabla `ampliaciones`: detalle y autor; decisión 2026-11-11): mismo circuito
-   que la errata, pero no corrige nada.
-2. **Clasificación obligatoria.** Todo evento se clasifica al registrarse por su
-   TipoEvento, que pertenece a un **GrupoEvento**: Policía, Guardia Local
-   o Internos (catálogo real del "Registro de Intervenciones" más los eventos
-   internos del libro de guardia, `TipoEventoSeeder`).
+1. **Novedades inmutables.** No se editan ni se eliminan; se corrigen con **fe de
+   errata**, que guarda **solo el motivo** y el autor; los datos de la novedad
+   quedan bloqueados (decisión 2026-10-23). La información posterior (qué pasó
+   después) se suma con una **ampliación** (decisión 2026-11-11): mismo
+   circuito, pero no corrige nada. **La errata y la ampliación son novedades,
+   no entidades aparte** (decisión 2026-12-13): novedades de tipo interno Errata
+   / Ampliación con `novedad_referida_id` → la novedad que corrigen o amplían
+   (`Novedad::erratas()`, `ampliaciones()`, `referido()`); no hay tablas
+   `erratas` ni `ampliaciones`. Las erratas anteriores a 2026-10-23 guardan
+   además `campo_corregido`, `valor_anterior` y `valor_nuevo` y siguen
+   aplicando: para leer estadísticas, mapa, exportaciones y API usar
+   `Novedad::vigentes()` (vista `novedades_vigentes`), no `Novedad::query()`.
+2. **Clasificación obligatoria.** Todo novedad se clasifica al registrarse por su
+   TipoNovedad, que pertenece a un **GrupoNovedad**: Policía, Guardia Local
+   o Internos (catálogo real del "Registro de Intervenciones" más las novedades
+   internos del libro de guardia, `TipoNovedadSeeder`).
 3. **Ubicación condicional.** La ubicación (PuntoMonitoreo) es opcional y
-   depende del tipo (`TipoEvento.requiere_ubicacion`). Sin PM se cargan
+   depende del tipo (`TipoNovedad.requiere_ubicacion`). Sin PM se cargan
    **barrio y dirección** (obligatorios si el tipo exige ubicación, opcionales
    si no). Con PM el barrio sale del PM y la dirección es opcional (dónde fue
    exactamente; decisión 2026-10-28). Apertura, Cierre de turno y Nota no llevan
-   ubicación (`TipoEvento::SIN_CAMARA`).
+   ubicación (`TipoNovedad::SIN_CAMARA`).
 4. Hay tipos **no cuantificables** que no entran en estadísticas
-   (`TipoEvento.es_cuantificable`). Independiente del punto 3.
+   (`TipoNovedad.es_cuantificable`). Independiente del punto 3.
    // TODO: confirmar con el equipo cuáles; hoy la planilla real los cuenta a todos.
 5. **Libro de guardia sin turnos.** No hay tabla de turnos: el turno se abre y
-   se cierra registrando un evento interno (Apertura de turno / Cierre de
-   turno, grupo Internos). **No hay eventos sin turno** (decisión 2026-10-26):
-   sin una Apertura vigente solo se puede registrar la Apertura (ni eventos
+   se cierra registrando una novedad interna (Apertura de turno / Cierre de
+   turno, grupo Internos). **No hay novedades sin turno** (decisión 2026-10-26):
+   sin una Apertura vigente solo se puede registrar la Apertura (ni novedades
    ni fe de errata), con una abierta no se abre otra, y el hecho no puede ser
    anterior a la Apertura. Al abrir, el Supervisor indica franja (mañana
-   6–14, tarde 14–22, noche 22–6; se preselecciona por la hora) y grupo de guardia (1 a 4): `eventos.franja` /
-   `eventos.grupo_guardia`, solo en la Apertura. El turno vigente es la última Apertura sin Cierre
-   posterior (`LibroGuardiaService`); `EventoService` lo vuelve a chequear con
+   6–14, tarde 14–22, noche 22–6; se preselecciona por la hora) y grupo de guardia (1 a 4): `novedades.franja` /
+   `novedades.grupo_guardia`, solo en la Apertura. El turno vigente es la última Apertura sin Cierre
+   posterior (`LibroGuardiaService`); `NovedadService` lo vuelve a chequear con
    lock para dos Aperturas simultáneas. Apertura, Cierre y Nota se notifican
-   (Telegram/WhatsApp) a todos los grupos por defecto (decisión 2026-10-28). Cada fe de errata y cada ampliación deja
-   además una constancia (evento interno Errata / Ampliación) en el libro. Ver `docs/rediseno-libro-guardia.md`.
+   (Telegram/WhatsApp) a todos los grupos por defecto (decisión 2026-10-28). Cada fe de errata y cada ampliación es
+   en sí una novedad del libro (novedad interna Errata / Ampliación). Ver `docs/rediseno-libro-guardia.md`.
 6. **Sin derivación ni seguimiento.** El sistema registra, clasifica, localiza,
    notifica y consulta; **no** deriva al área ni hace seguimiento posterior del
-   evento (eso queda fuera de alcance por decisión del dominio final).
+   novedad (eso queda fuera de alcance por decisión del dominio final).
 7. Estadísticas mensuales y anuales por tipo y por ubicación en un período.
 8. **API pública de solo lectura, versionada** (`/api/v1`) para Datos Abiertos,
    ADEMÁS del frontend Inertia. Auth: **token (Sanctum personal access token)**.
@@ -97,7 +103,7 @@ Monolito **Laravel + Inertia.js + React** (frontend interno) + **API REST
 pública de solo lectura** (Datos Abiertos) + **Blade puro solo para PDF**.
 
 **No crear:** API para el frontend interno (Inertia ya lo resuelve),
-microservicios, ni edición directa de eventos.
+microservicios, ni edición directa de novedades.
 
 ```
 Request → Route → Controller (fino) → Service (negocio) → Model/Eloquent → PostgreSQL
@@ -118,7 +124,7 @@ Detalle completo de carpetas y comunicación: **`docs/arquitectura.md`**.
 ## Patrones
 
 - **Strategy** — `ExportadorInterface` (Xlsx/Pdf), `EstadisticaCalculadorInterface`.
-- **Observer** — Laravel Events/Listeners: `EventoRegistrado` →
+- **Observer** — Laravel Events/Listeners: `NovedadRegistrada` →
   `NotificarInteresadosListener` (en cola) → notificación.
 - **Factory** — `ExportadorFactory` / `NotificadorFactory`.
 - **Sin Repository Pattern** sobre Eloquent (sobre-ingeniería), salvo consigna
@@ -148,8 +154,8 @@ solo esos).
 
 ## Modelo de dominio
 
-Ver `docs/modelo-dominio.md`. Entidades: Evento, Errata, Ampliacion, TipoEvento,
-PuntoMonitoreo, GrupoEvento, GrupoInteresado, Contacto, Usuario (rol Supervisor,
+Ver `docs/modelo-dominio.md`. Entidades: Novedad (incluye fe de errata y ampliación), TipoNovedad,
+PuntoMonitoreo, GrupoNovedad, GrupoInteresado, Contacto, Usuario (rol Supervisor,
 Administrativo o Administrador de sistema).
 
 ## Estado actual del repo

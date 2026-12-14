@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\Evento;
-use App\Models\TipoEvento;
+use App\Models\Novedad;
+use App\Models\TipoNovedad;
 use DomainException;
 use Illuminate\Support\Carbon;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -26,8 +26,8 @@ class RegistroIntervencionesService
     public const PLANTILLA = 'plantillas/registro-intervenciones.xlsx';
 
     /**
-     * Fila de la planilla => [código del GrupoEvento, nombre del TipoEvento]
-     * (TipoEventoSeeder::CATALOGO). "Otros" existe en Policía y en Guardia
+     * Fila de la planilla => [código del GrupoNovedad, nombre del TipoNovedad]
+     * (TipoNovedadSeeder::CATALOGO). "Otros" existe en Policía y en Guardia
      * Local, por eso se identifica también por grupo.
      *
      * @var array<int, array{0: string, 1: string}>
@@ -111,15 +111,15 @@ class RegistroIntervencionesService
 
         $conteos = array_fill_keys(array_keys(self::FILAS), []);
 
-        Evento::vigentes()
-            ->whereIn('eventos.tipo_evento_id', array_keys($filaPorTipo))
-            ->whereBetween('eventos.fecha_hora', [$desde, $hasta])
+        Novedad::vigentes()
+            ->whereIn('novedades.tipo_novedad_id', array_keys($filaPorTipo))
+            ->whereBetween('novedades.fecha_hora', [$desde, $hasta])
             ->toBase()
-            ->select(['eventos.tipo_evento_id', 'eventos.fecha_hora'])
-            ->orderBy('eventos.id')
+            ->select(['novedades.tipo_novedad_id', 'novedades.fecha_hora'])
+            ->orderBy('novedades.id')
             ->lazy()
             ->each(function (object $e) use (&$conteos, $filaPorTipo) {
-                $fila = $filaPorTipo[$e->tipo_evento_id];
+                $fila = $filaPorTipo[$e->tipo_novedad_id];
                 $dia = (int) Carbon::parse($e->fecha_hora)->day;
                 $conteos[$fila][$dia] = ($conteos[$fila][$dia] ?? 0) + 1;
             });
@@ -240,7 +240,7 @@ class RegistroIntervencionesService
     }
 
     /**
-     * tipo_evento_id => fila de la planilla (solo tipos cuantificables).
+     * tipo_novedad_id => fila de la planilla (solo tipos cuantificables).
      *
      * @return array<int, int>
      */
@@ -251,12 +251,12 @@ class RegistroIntervencionesService
             $filaPorClave["{$grupo}|{$tipo}"] = $fila;
         }
 
-        return TipoEvento::query()
-            ->with('grupoEvento:id,codigo')
+        return TipoNovedad::query()
+            ->with('grupoNovedad:id,codigo')
             ->where('es_cuantificable', true)
-            ->get(['id', 'nombre', 'grupo_evento_id'])
-            ->mapWithKeys(fn (TipoEvento $t) => [
-                $t->id => $filaPorClave[$t->grupoEvento?->codigo.'|'.$t->nombre] ?? null,
+            ->get(['id', 'nombre', 'grupo_novedad_id'])
+            ->mapWithKeys(fn (TipoNovedad $t) => [
+                $t->id => $filaPorClave[$t->grupoNovedad?->codigo.'|'.$t->nombre] ?? null,
             ])
             ->filter()
             ->all();

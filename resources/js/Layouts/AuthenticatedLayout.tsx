@@ -32,7 +32,7 @@ export default function AuthenticatedLayout({
 
     const esAdminSistema = roles.includes('Administrador de sistema');
     const esSupervisor = roles.includes('Supervisor');
-    const puedeConsultarEventos = permisos.includes('eventos.consultar');
+    const puedeConsultarNovedades = permisos.includes('novedades.consultar');
     const puedeVerEstadisticas = permisos.includes('estadisticas.ver');
     const puedeExportar = permisos.includes('reportes.exportar');
     const puedeDescargarIntervenciones = permisos.includes('reportes.intervenciones');
@@ -49,14 +49,14 @@ export default function AuthenticatedLayout({
         {
             titulo: 'Operación',
             items: [
-                puedeConsultarEventos && { etiqueta: 'Novedades', ruta: 'eventos.index', activo: actual('eventos.index', 'eventos.show', 'erratas.*', 'ampliaciones.*') },
-                esSupervisor && { etiqueta: 'Registrar novedad', ruta: 'eventos.create', activo: actual('eventos.create') },
+                puedeConsultarNovedades && { etiqueta: 'Novedades', ruta: 'novedades.index', activo: actual('novedades.index', 'novedades.show', 'erratas.*', 'ampliaciones.*') },
+                esSupervisor && { etiqueta: 'Registrar novedad', ruta: 'novedades.create', activo: actual('novedades.create') },
             ],
         },
         {
             titulo: 'Análisis',
             items: [
-                puedeConsultarEventos && { etiqueta: 'Tableros', ruta: 'tableros.operativo', activo: actual('tableros.*') },
+                puedeConsultarNovedades && { etiqueta: 'Tableros', ruta: 'tableros.operativo', activo: actual('tableros.*') },
                 puedeVerMapa && { etiqueta: 'Análisis', ruta: 'analisis.index', activo: actual('analisis.index') },
                 puedeVerMapa && { etiqueta: 'Mapa', ruta: 'mapa.index', activo: actual('mapa.index') },
                 puedeVerEstadisticas && { etiqueta: 'Estadísticas', ruta: 'estadisticas.index', activo: actual('estadisticas.index') },
@@ -326,9 +326,9 @@ export default function AuthenticatedLayout({
                     {notificacionesFallidas === 1
                         ? 'Una notificación no pudo enviarse.'
                         : `${notificacionesFallidas} notificaciones no pudieron enviarse.`}
-                    {puedeConsultarEventos && (
+                    {puedeConsultarNovedades && (
                         <Link
-                            href={route('eventos.index')}
+                            href={route('novedades.index')}
                             className="font-mono text-xs font-bold uppercase text-atalaya-cyan hover:underline"
                         >
                             Ver y reenviar

@@ -2,16 +2,16 @@
 
 namespace App\Http\Requests;
 
-use App\Http\Requests\Concerns\ValidaDatosDeEvento;
+use App\Http\Requests\Concerns\ValidaDatosDeNovedad;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * US-003 / US-005: validación del registro de un evento.
- * El autor (usuario_id) y el turno NO vienen del request: los fija EventoService.
+ * US-003 / US-005: validación del registro de una novedad.
+ * El autor (usuario_id) y el turno NO vienen del request: los fija NovedadService.
  */
-class StoreEventoRequest extends FormRequest
+class StoreNovedadRequest extends FormRequest
 {
-    use ValidaDatosDeEvento;
+    use ValidaDatosDeNovedad;
 
     public function authorize(): bool
     {
@@ -24,6 +24,6 @@ class StoreEventoRequest extends FormRequest
      */
     public function rules(): array
     {
-        return $this->reglasDeEvento();
+        return $this->reglasDeNovedad();
     }
 }

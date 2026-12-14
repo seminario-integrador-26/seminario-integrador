@@ -108,9 +108,9 @@ export default function Estrategico({ filtros, tablero: t, categorias }: Props) 
         });
 
     // Drill-down a la consulta de novedades con el rango y las categorías del tablero.
-    const verEventos = (params: Record<string, string | number | string[]>) =>
+    const verNovedades = (params: Record<string, string | number | string[]>) =>
         router.visit(
-            route('eventos.index', {
+            route('novedades.index', {
                 desde: t.periodo.desde,
                 hasta: t.periodo.hasta,
                 categorias: seleccionadas,
@@ -135,7 +135,7 @@ export default function Estrategico({ filtros, tablero: t, categorias }: Props) 
                         extra={<span className="font-mono text-xs text-atalaya-text-dim">Calculado {t.actualizado}</span>}
                     />
 
-                    {/* Filtros: rango y grupos de evento. */}
+                    {/* Filtros: rango y grupos de novedad. */}
                     <div className="flex flex-wrap items-end gap-4 border border-atalaya-border bg-atalaya-surface p-4">
                         <div>
                             <p className="mb-1 font-mono text-[10px] font-bold uppercase tracking-widest text-atalaya-text-dim">Período</p>
@@ -209,7 +209,7 @@ export default function Estrategico({ filtros, tablero: t, categorias }: Props) 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                         <button
                             type="button"
-                            onClick={() => verEventos({})}
+                            onClick={() => verNovedades({})}
                             className="border border-atalaya-border bg-atalaya-surface p-5 text-left hover:border-atalaya-cyan"
                         >
                             <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-atalaya-text-dim">Novedades del período</p>
@@ -227,7 +227,7 @@ export default function Estrategico({ filtros, tablero: t, categorias }: Props) 
                             <button
                                 key={titulo}
                                 type="button"
-                                onClick={() => verEventos({ desde: c.desde, hasta: c.hasta })}
+                                onClick={() => verNovedades({ desde: c.desde, hasta: c.hasta })}
                                 className="border border-atalaya-border bg-atalaya-surface p-5 text-left hover:border-atalaya-cyan"
                             >
                                 <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-atalaya-text-dim">{titulo}</p>
@@ -250,7 +250,7 @@ export default function Estrategico({ filtros, tablero: t, categorias }: Props) 
                                 onClick={(e) => {
                                     const dia = e?.activePayload?.[0]?.payload as Dia | undefined;
                                     if (dia) {
-                                        verEventos({ desde: dia.fecha, hasta: dia.fecha });
+                                        verNovedades({ desde: dia.fecha, hasta: dia.fecha });
                                     }
                                 }}
                             >
@@ -343,7 +343,7 @@ export default function Estrategico({ filtros, tablero: t, categorias }: Props) 
                                         onClick={(e) => {
                                             const pm = e?.activePayload?.[0]?.payload as PuntoTop | undefined;
                                             if (pm) {
-                                                verEventos({ punto_monitoreo_id: pm.id });
+                                                verNovedades({ punto_monitoreo_id: pm.id });
                                             }
                                         }}
                                     >

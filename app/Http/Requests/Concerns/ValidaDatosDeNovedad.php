@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Concerns;
 
-use App\Models\Evento;
-use App\Models\TipoEvento;
+use App\Models\Novedad;
+use App\Models\TipoNovedad;
 use App\Models\TipoPuntoMonitoreo;
 use App\Services\LibroGuardiaService;
 use Illuminate\Support\Carbon;
@@ -11,10 +11,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Reglas de los datos de un evento (US-003 / US-005) para el registro
- * (StoreEventoRequest). La fe de errata ya no cambia datos: solo pide el motivo.
+ * Reglas de los datos de una novedad (US-003 / US-005) para el registro
+ * (StoreNovedadRequest). La fe de errata ya no cambia datos: solo pide el motivo.
  */
-trait ValidaDatosDeEvento
+trait ValidaDatosDeNovedad
 {
     /**
      * <input type="time"> omite los segundos cuando son :00 -> se normaliza a hh:mm:ss.
@@ -27,7 +27,7 @@ trait ValidaDatosDeEvento
         ]);
 
         // Apertura, Cierre de turno y Nota no tienen cámara ni ubicación.
-        if ($this->tipoEvento()?->sinCamara()) {
+        if ($this->tipoNovedad()?->sinCamara()) {
             $this->merge(['punto_monitoreo_id' => null, 'barrio_id' => null, 'direccion' => null]);
         }
 
@@ -40,15 +40,15 @@ trait ValidaDatosDeEvento
     /**
      * @return array<string, mixed>
      */
-    protected function reglasDeEvento(): array
+    protected function reglasDeNovedad(): array
     {
         return [
-            'tipo_evento_id' => [
+            'tipo_novedad_id' => [
                 'required',
                 'integer',
-                'exists:tipos_evento,id',
+                'exists:tipos_novedad,id',
                 // Las constancias Errata y Ampliación las crea el sistema.
-                Rule::notIn(TipoEvento::constanciaIds()),
+                Rule::notIn(TipoNovedad::constanciaIds()),
             ],
             'fecha' => ['required', 'date_format:Y-m-d'],
             'hora' => ['required', 'date_format:H:i:s'],
@@ -65,19 +65,19 @@ trait ValidaDatosDeEvento
             'barrio_id' => [
                 Rule::excludeIf(fn () => filled($this->input('punto_monitoreo_id'))),
                 'nullable',
-                Rule::requiredIf(fn () => (bool) $this->tipoEvento()?->requiere_ubicacion),
+                Rule::requiredIf(fn () => (bool) $this->tipoNovedad()?->requiere_ubicacion),
                 'integer',
                 'exists:barrios,id',
             ],
             'direccion' => [
                 'nullable',
                 Rule::requiredIf(fn () => blank($this->input('punto_monitoreo_id'))
-                    && (bool) $this->tipoEvento()?->requiere_ubicacion),
+                    && (bool) $this->tipoNovedad()?->requiere_ubicacion),
                 'string',
                 'max:255',
             ],
-            'franja' => [Rule::requiredIf(fn () => $this->esApertura()), 'nullable', Rule::in(array_keys(Evento::FRANJAS))],
-            'grupo_guardia' => [Rule::requiredIf(fn () => $this->esApertura()), 'nullable', 'integer', Rule::in(Evento::GRUPOS_GUARDIA)],
+            'franja' => [Rule::requiredIf(fn () => $this->esApertura()), 'nullable', Rule::in(array_keys(Novedad::FRANJAS))],
+            'grupo_guardia' => [Rule::requiredIf(fn () => $this->esApertura()), 'nullable', 'integer', Rule::in(Novedad::GRUPOS_GUARDIA)],
             // US-005: la descripción no puede estar vacía.
             'descripcion' => ['required', 'string', 'max:5000'],
         ];
@@ -101,10 +101,10 @@ trait ValidaDatosDeEvento
                     $validator->errors()->add('fecha', 'La fecha y hora de la novedad no pueden ser posteriores al momento actual.');
                 }
             },
-            // Todo evento pertenece a un turno: sin Apertura vigente solo se
+            // Todo novedad pertenece a un turno: sin Apertura vigente solo se
             // puede abrir el turno, y con una abierta no se abre otra.
             function (Validator $validator) {
-                if ($validator->errors()->has('tipo_evento_id')) {
+                if ($validator->errors()->has('tipo_novedad_id')) {
                     return;
                 }
 
@@ -112,9 +112,9 @@ trait ValidaDatosDeEvento
                 $esApertura = $this->esApertura();
 
                 if (! $apertura && ! $esApertura) {
-                    $validator->errors()->add('tipo_evento_id', 'No hay un turno abierto: registrá primero la Apertura de turno.');
+                    $validator->errors()->add('tipo_novedad_id', 'No hay un turno abierto: registrá primero la Apertura de turno.');
                 } elseif ($apertura && $esApertura) {
-                    $validator->errors()->add('tipo_evento_id', "Ya hay un turno abierto (Apertura #{$apertura->id}): registrá el Cierre de turno antes de abrir otro.");
+                    $validator->errors()->add('tipo_novedad_id', "Ya hay un turno abierto (Apertura #{$apertura->id}): registrá el Cierre de turno antes de abrir otro.");
                 } elseif ($apertura && ! $validator->errors()->hasAny(['fecha', 'hora'])
                     && "{$this->input('fecha')} {$this->input('hora')}" < $apertura->fecha_hora->format('Y-m-d H:i:s')) {
                     $validator->errors()->add('fecha', 'La novedad no puede ser anterior a la apertura del turno ('.$apertura->fecha_hora->format('d/m/Y H:i:s').').');
@@ -129,7 +129,7 @@ trait ValidaDatosDeEvento
     public function messages(): array
     {
         return [
-            'tipo_evento_id.not_in' => 'Las constancias de errata y de ampliación las registra el sistema.',
+            'tipo_novedad_id.not_in' => 'Las constancias de errata y de ampliación las registra el sistema.',
             'punto_monitoreo_id.exists' => 'El punto de monitoreo seleccionado no existe.',
             'barrio_id.required' => 'Sin punto de monitoreo, indicá el barrio.',
             'barrio_id.exists' => 'El barrio seleccionado no existe.',
@@ -142,18 +142,18 @@ trait ValidaDatosDeEvento
         ];
     }
 
-    private function tipoEvento(): ?TipoEvento
+    private function tipoNovedad(): ?TipoNovedad
     {
-        $id = $this->input('tipo_evento_id');
+        $id = $this->input('tipo_novedad_id');
 
-        return is_numeric($id) ? TipoEvento::find($id) : null;
+        return is_numeric($id) ? TipoNovedad::find($id) : null;
     }
 
     private function esApertura(): bool
     {
-        $tipo = $this->tipoEvento();
+        $tipo = $this->tipoNovedad();
 
-        return $tipo !== null && $tipo->id === TipoEvento::interno(TipoEvento::APERTURA_TURNO);
+        return $tipo !== null && $tipo->id === TipoNovedad::interno(TipoNovedad::APERTURA_TURNO);
     }
 
     private function conSegundos(mixed $hora): mixed

@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\GrupoInteresado;
-use App\Models\TipoEvento;
+use App\Models\TipoNovedad;
 use Illuminate\Database\Seeder;
 
 /**
@@ -23,7 +23,7 @@ class GrupoInteresadoSeeder extends Seeder
     {
         foreach (self::GRUPOS as $nombre) {
             $grupo = GrupoInteresado::firstOrCreate(['nombre' => $nombre]);
-            $grupo->tiposEvento()->syncWithoutDetaching(TipoEvento::sinCamaraIds());
+            $grupo->tiposNovedad()->syncWithoutDetaching(TipoNovedad::sinCamaraIds());
 
             if ($grupo->contactos()->doesntExist()) {
                 $grupo->contactos()->create([

@@ -19,7 +19,7 @@ interface RegistroAuditoria {
     rol: string | null;
     /** Etiqueta legible (AuditoriaAcceso::ACCIONES). */
     accion: string;
-    /** Clave del evento: elige el color de la insignia. */
+    /** Clave de la acción: elige el color de la insignia. */
     clave_accion: string;
     ip: string | null;
     descripcion: string | null;
@@ -57,7 +57,7 @@ const accionBadge: Record<string, string | undefined> = {
     logout: undefined, // gris por defecto
     login_fallido: AMBAR,
     bloqueo: ROJO,
-    evento_registrado: CIAN,
+    novedad_registrada: CIAN,
     usuario_creado: VERDE,
     usuario_actualizado: AZUL,
     usuario_eliminado: ROJO,

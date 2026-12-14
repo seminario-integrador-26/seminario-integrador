@@ -41,7 +41,7 @@ class TokensApiTest extends TestCase
         $this->assertSame(['datos-abiertos:leer'], $token->abilities);
         $this->assertTrue($token->expires_at->isSameDay(now()->addDays(30)));
         $this->assertDatabaseHas('auditoria_accesos', [
-            'evento' => AuditoriaAcceso::EVENTO_TOKEN_ALTA,
+            'accion' => AuditoriaAcceso::ACCION_TOKEN_ALTA,
             'user_id' => $this->admin->id,
         ]);
 
@@ -63,7 +63,7 @@ class TokensApiTest extends TestCase
 
         // El token sirve para la API pública.
         $this->app['auth']->forgetGuards();
-        $this->withToken($textoPlano)->getJson('/api/v1/eventos')->assertOk();
+        $this->withToken($textoPlano)->getJson('/api/v1/novedades')->assertOk();
     }
 
     public function test_sin_dias_el_token_no_vence(): void
@@ -94,7 +94,7 @@ class TokensApiTest extends TestCase
 
         $this->assertModelMissing($token);
         $this->assertDatabaseHas('auditoria_accesos', [
-            'evento' => AuditoriaAcceso::EVENTO_TOKEN_BAJA,
+            'accion' => AuditoriaAcceso::ACCION_TOKEN_BAJA,
             'user_id' => $this->admin->id,
         ]);
     }

@@ -5,7 +5,7 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Ampliación: los datos del evento quedan bloqueados; solo se registra el
+ * Ampliación: los datos de la novedad quedan bloqueados; solo se registra el
  * detalle que se agrega.
  */
 class StoreAmpliacionRequest extends FormRequest

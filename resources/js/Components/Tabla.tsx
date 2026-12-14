@@ -209,7 +209,7 @@ export function Accion({ icono, etiqueta, href, descarga = false, onClick, varia
 
 /**
  * Etiqueta compacta (estado, rol, categoría). `color`: clases de borde/fondo/texto;
- * `style` para colores fuera de la paleta Tailwind (grupos de evento).
+ * `style` para colores fuera de la paleta Tailwind (grupos de novedad).
  */
 export function Insignia({
     color = 'border-atalaya-border bg-atalaya-canvas text-atalaya-text-muted',

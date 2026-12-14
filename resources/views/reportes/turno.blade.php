@@ -17,7 +17,7 @@
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 9pt; color: #1f2937; }
         header { position: fixed; top: -20mm; left: 0; right: 0; height: 16mm; border-bottom: 1px solid #9ca3af; }
         footer { position: fixed; bottom: -14mm; left: 0; right: 0; height: 8mm; font-size: 7.5pt; color: #6b7280; border-top: 1px solid #d1d5db; padding-top: 2mm; }
-        header table, .datos, .eventos, .resumen { width: 100%; border-collapse: collapse; }
+        header table, .datos, .novedades, .resumen { width: 100%; border-collapse: collapse; }
         .logo { width: 30mm; }
         .logo img { max-height: 14mm; max-width: 28mm; }
         .logo-texto { font-size: 7pt; font-weight: bold; color: #374151; line-height: 1.2; }
@@ -26,9 +26,9 @@
         h2 { font-size: 10pt; margin: 14px 0 6px; border-bottom: 1px solid #e5e7eb; padding-bottom: 2px; }
         .datos td { padding: 2px 6px 2px 0; vertical-align: top; }
         .datos .etiqueta { color: #6b7280; width: 32mm; }
-        .eventos th, .resumen th { background: #f3f4f6; text-align: left; font-size: 8pt; padding: 4px; border-bottom: 1px solid #d1d5db; }
-        .eventos td, .resumen td { padding: 4px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
-        .eventos tr { page-break-inside: avoid; }
+        .novedades th, .resumen th { background: #f3f4f6; text-align: left; font-size: 8pt; padding: 4px; border-bottom: 1px solid #d1d5db; }
+        .novedades td, .resumen td { padding: 4px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+        .novedades tr { page-break-inside: avoid; }
         .mono { font-family: 'DejaVu Sans Mono', monospace; }
         .muted { color: #6b7280; }
         .derecha { text-align: right; }
@@ -69,11 +69,11 @@
         <tr><td class="etiqueta">Cierre</td><td>{{ $turno['cierre'] ?: '—' }}</td></tr>
     </table>
 
-    <h2>Novedades del turno ({{ count($eventos) }})</h2>
-    @if (count($eventos) === 0)
+    <h2>Novedades del turno ({{ count($novedades) }})</h2>
+    @if (count($novedades) === 0)
         <div class="vacio">No se registraron novedades en este turno.</div>
     @else
-        <table class="eventos">
+        <table class="novedades">
             <thead>
                 <tr>
                     <th style="width: 15mm">Hora</th>
@@ -83,7 +83,7 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach ($eventos as $e)
+                @foreach ($novedades as $e)
                     <tr>
                         <td class="mono">{{ $e['hora'] }}@if ($e['fecha'] !== $turno['fecha'])<br><span class="muted">{{ $e['fecha'] }}</span>@endif</td>
                         <td>{{ $e['tipo'] }}<br><span class="muted">{{ $e['categoria'] }}</span></td>
@@ -107,7 +107,7 @@
                 @foreach ($resumen as $r)
                     <tr><td>{{ $r['tipo'] }}</td><td class="muted">{{ $r['categoria'] }}</td><td class="derecha">{{ $r['cantidad'] }}</td></tr>
                 @endforeach
-                <tr><td colspan="2"><strong>Total</strong></td><td class="derecha"><strong>{{ count($eventos) }}</strong></td></tr>
+                <tr><td colspan="2"><strong>Total</strong></td><td class="derecha"><strong>{{ count($novedades) }}</strong></td></tr>
             </tbody>
         </table>
     @endif

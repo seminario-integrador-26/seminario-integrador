@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\Evento;
-use App\Models\TipoEvento;
+use App\Models\Novedad;
+use App\Models\TipoNovedad;
 use App\Models\User;
 use App\Services\Exportadores\XlsExportador;
 use DomainException;
@@ -11,14 +11,14 @@ use Illuminate\Support\Carbon;
 
 /**
  * Arma los datos de los reportes (US-012 Libro de guardia en PDF, US-013 planilla de
- * eventos) y delega la generación del archivo en ExportacionService, que no
+ * novedades) y delega la generación del archivo en ExportacionService, que no
  * sabe nada del dominio.
  */
 class ReporteService
 {
     public function __construct(
         private readonly ExportacionService $exportacion,
-        private readonly EventoService $eventos,
+        private readonly NovedadService $novedades,
         private readonly LibroGuardiaService $libro,
     ) {}
 
@@ -30,11 +30,11 @@ class ReporteService
      *
      * @return array{nombre: string, contenido: string}
      *
-     * @throws DomainException si el evento no es una apertura o el turno sigue abierto.
+     * @throws DomainException si la novedad no es una apertura o el turno sigue abierto.
      */
-    public function pdfDeGuardia(Evento $apertura, User $generadoPor): array
+    public function pdfDeGuardia(Novedad $apertura, User $generadoPor): array
     {
-        if ($apertura->tipo_evento_id !== TipoEvento::interno(TipoEvento::APERTURA_TURNO)) {
+        if ($apertura->tipo_novedad_id !== TipoNovedad::interno(TipoNovedad::APERTURA_TURNO)) {
             throw new DomainException('El reporte se genera a partir de una Apertura de turno.');
         }
 
@@ -44,8 +44,8 @@ class ReporteService
         $apertura->loadMissing('usuario:id,name');
         $cierre->loadMissing('usuario:id,name');
 
-        $eventos = $this->libro->eventosDe($apertura, $cierre)
-            ->with(['tipoEvento:id,nombre,grupo_evento_id', 'tipoEvento.grupoEvento:id,nombre', 'puntoMonitoreo:id,codigo,nombre', 'barrio:id,nombre'])
+        $novedades = $this->libro->novedadesDe($apertura, $cierre)
+            ->with(['tipoNovedad:id,nombre,grupo_novedad_id', 'tipoNovedad.grupoNovedad:id,nombre', 'puntoMonitoreo:id,codigo,nombre', 'barrio:id,nombre'])
             ->orderBy('fecha_hora')
             ->orderBy('id')
             ->get();
@@ -68,20 +68,20 @@ class ReporteService
                 'apertura' => $apertura->descripcion,
                 'cierre' => $cierre->descripcion,
             ],
-            'eventos' => $eventos->map(fn (Evento $e) => [
+            'novedades' => $novedades->map(fn (Novedad $e) => [
                 'id' => $e->id,
                 'hora' => $e->fecha_hora->format('H:i:s'),
                 'fecha' => $e->fecha_hora->format('d/m/Y'),
-                'tipo' => $e->tipoEvento->nombre,
-                'categoria' => $e->tipoEvento->grupoEvento->nombre,
+                'tipo' => $e->tipoNovedad->nombre,
+                'categoria' => $e->tipoNovedad->grupoNovedad->nombre,
                 'descripcion' => $e->descripcion,
                 'punto' => $e->ubicacion(),
             ])->all(),
-            'resumen' => $eventos
-                ->groupBy(fn (Evento $e) => $e->tipoEvento->nombre)
+            'resumen' => $novedades
+                ->groupBy(fn (Novedad $e) => $e->tipoNovedad->nombre)
                 ->map(fn ($grupo, $tipo) => [
                     'tipo' => $tipo,
-                    'categoria' => $grupo->first()->tipoEvento->grupoEvento->nombre,
+                    'categoria' => $grupo->first()->tipoNovedad->grupoNovedad->nombre,
                     'cantidad' => $grupo->count(),
                 ])
                 ->sortByDesc('cantidad')
@@ -100,8 +100,8 @@ class ReporteService
     }
 
     /**
-     * US-013: planilla con TODOS los eventos que coinciden con los filtros
-     * (sin límite), fechas DD/MM/AAAA y columna de evento informativo / sin
+     * US-013: planilla con TODOS las novedades que coinciden con los filtros
+     * (sin límite), fechas DD/MM/AAAA y columna de novedad informativa / sin
      * ubicación. Formato .xlsx (UTF-8, Datos Abiertos) o .xls (el que pide
      * el doc); el equipo decidió ofrecer ambos.
      *
@@ -109,25 +109,25 @@ class ReporteService
      * @param  'xlsx'|'xls'  $formato
      * @return array{nombre: string, contenido: string, cantidad: int}
      *
-     * @throws DomainException si los eventos no entran en una hoja .xls.
+     * @throws DomainException si las novedades no entran en una hoja .xls.
      */
-    public function planillaDeEventos(array $filtros, User $consultante, string $formato = 'xlsx'): array
+    public function planillaDeNovedades(array $filtros, User $consultante, string $formato = 'xlsx'): array
     {
-        $eventos = $this->eventos->paraExportar($filtros, $consultante);
+        $novedades = $this->novedades->paraExportar($filtros, $consultante);
 
-        if ($formato === 'xls' && $eventos->count() > XlsExportador::MAX_FILAS) {
+        if ($formato === 'xls' && $novedades->count() > XlsExportador::MAX_FILAS) {
             throw new DomainException(
-                "Son {$eventos->count()} novedades y el formato .xls admite hasta ".XlsExportador::MAX_FILAS
+                "Son {$novedades->count()} novedades y el formato .xls admite hasta ".XlsExportador::MAX_FILAS
                 .'. Exportá a .xlsx o acotá los filtros.'
             );
         }
 
-        $filas = $eventos->map(fn (Evento $e) => [
+        $filas = $novedades->map(fn (Novedad $e) => [
             $e->id,
             $e->fecha_hora->format('d/m/Y'),
             $e->fecha_hora->format('H:i:s'),
-            $e->tipoEvento->grupoEvento->nombre,
-            $e->tipoEvento->nombre,
+            $e->tipoNovedad->grupoNovedad->nombre,
+            $e->tipoNovedad->nombre,
             $e->puntoMonitoreo?->codigo,
             $e->puntoMonitoreo?->nombre,
             $e->puntoMonitoreo?->tipoPuntoMonitoreo->nombre,
@@ -138,7 +138,7 @@ class ReporteService
             $this->observacion($e),
         ])->all();
 
-        [$desde, $hasta] = $this->rangoDelArchivo($filtros, $eventos);
+        [$desde, $hasta] = $this->rangoDelArchivo($filtros, $novedades);
 
         return [
             'nombre' => "Novedades_CMU_{$desde}_{$hasta}.{$formato}",
@@ -154,29 +154,29 @@ class ReporteService
         ];
     }
 
-    private function observacion(Evento $evento): ?string
+    private function observacion(Novedad $novedad): ?string
     {
-        if (! $evento->tipoEvento->es_cuantificable) {
+        if (! $novedad->tipoNovedad->es_cuantificable) {
             return 'Novedad informativa';
         }
 
-        if ($evento->punto_monitoreo_id) {
+        if ($novedad->punto_monitoreo_id) {
             return null;
         }
 
-        return $evento->barrio_id || $evento->direccion ? 'Novedad sin PM' : 'Novedad sin ubicación';
+        return $novedad->barrio_id || $novedad->direccion ? 'Novedad sin PM' : 'Novedad sin ubicación';
     }
 
     /**
      * Fechas del nombre del archivo: las del filtro o, si no hay, las de los
-     * eventos exportados.
+     * novedades exportadas.
      *
      * @return array{0: string, 1: string}
      */
-    private function rangoDelArchivo(array $filtros, $eventos): array
+    private function rangoDelArchivo(array $filtros, $novedades): array
     {
         $formato = fn ($fecha) => Carbon::parse($fecha)->format('d-m-Y');
-        $fechas = $eventos->pluck('fecha_hora');
+        $fechas = $novedades->pluck('fecha_hora');
 
         return [
             $formato($filtros['desde'] ?? $fechas->min() ?? now()),

@@ -6,7 +6,7 @@ import type { Notificacion, PageProps } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
-/** Fe de errata ya legible (EventoController::show). */
+/** Fe de errata ya legible (NovedadController::show). */
 interface ErrataDetalle {
     id: number;
     /** Etiqueta del campo corregido (Errata::CAMPOS); null en las de solo motivo. */
@@ -19,7 +19,7 @@ interface ErrataDetalle {
     fecha: string | null;
 }
 
-/** Ampliación de la novedad (EventoController::show). */
+/** Ampliación de la novedad (NovedadController::show). */
 interface AmpliacionDetalle {
     id: number;
     detalle: string;
@@ -28,11 +28,11 @@ interface AmpliacionDetalle {
     fecha: string | null;
 }
 
-/** Detalle del evento con sus valores vigentes (EventoController::show). */
-interface EventoDetalle {
+/** Detalle de la novedad con sus valores vigentes (NovedadController::show). */
+interface NovedadDetalle {
     id: number;
     tipo: string;
-    /** Nombre del GrupoEvento. */
+    /** Nombre del GrupoNovedad. */
     categoria: string;
     informativo: boolean;
     cuantificable: boolean;
@@ -77,16 +77,16 @@ function Dato({ etiqueta, children, className = '' }: { etiqueta: string; childr
 }
 
 /**
- * US-010: detalle completo de un evento. Solo lectura: los eventos son
+ * US-010: detalle completo de una novedad. Solo lectura: las novedades son
  * inmutables (las correcciones van por fe de errata y la información
  * posterior, por ampliación).
  */
 export default function Show({
-    evento,
+    novedad,
     puedeCorregir,
     puedeAmpliar,
 }: {
-    evento: EventoDetalle;
+    novedad: NovedadDetalle;
     puedeCorregir: boolean;
     puedeAmpliar: boolean;
 }) {
@@ -98,12 +98,12 @@ export default function Show({
             header={
                 <div className="flex items-center justify-between gap-4">
                     <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-white">
-                        Novedad #{evento.id}
+                        Novedad #{novedad.id}
                     </h2>
                     <div className="flex items-center gap-4">
                         {puedeAmpliar && (
                             <Link
-                                href={route('ampliaciones.create', evento.id)}
+                                href={route('ampliaciones.create', novedad.id)}
                                 className="border border-atalaya-cyan px-3 py-1 font-mono text-xs font-bold uppercase text-atalaya-cyan hover:bg-atalaya-cyan/10"
                             >
                                 Ampliación
@@ -111,14 +111,14 @@ export default function Show({
                         )}
                         {puedeCorregir && (
                             <Link
-                                href={route('erratas.create', evento.id)}
+                                href={route('erratas.create', novedad.id)}
                                 className="border border-atalaya-amber px-3 py-1 font-mono text-xs font-bold uppercase text-atalaya-amber hover:bg-atalaya-amber/10"
                             >
                                 Fe de errata
                             </Link>
                         )}
                         <Link
-                            href={route('eventos.index')}
+                            href={route('novedades.index')}
                             className="font-mono text-xs font-bold uppercase text-atalaya-cyan hover:underline"
                         >
                             ← Volver a novedades
@@ -127,22 +127,22 @@ export default function Show({
                 </div>
             }
         >
-            <Head title={`Novedad #${evento.id}`} />
+            <Head title={`Novedad #${novedad.id}`} />
 
             <div className="py-12">
                 <div className="mx-auto max-w-4xl space-y-4 px-4 sm:px-6 lg:px-8">
                     <FlashMessages />
 
-                    {evento.erratas.length > 0 && (
+                    {novedad.erratas.length > 0 && (
                         <p className="border border-atalaya-amber/50 bg-atalaya-amber/10 px-4 py-2 text-sm text-amber-100">
-                            Esta novedad tiene {evento.erratas.length} fe(s) de
+                            Esta novedad tiene {novedad.erratas.length} fe(s) de
                             errata; el detalle está al final.
                         </p>
                     )}
 
-                    {evento.ampliaciones.length > 0 && (
+                    {novedad.ampliaciones.length > 0 && (
                         <p className="border border-atalaya-cyan/50 bg-atalaya-cyan/10 px-4 py-2 text-sm text-cyan-100">
-                            Esta novedad tiene {evento.ampliaciones.length}{' '}
+                            Esta novedad tiene {novedad.ampliaciones.length}{' '}
                             ampliación(es); el detalle está al final.
                         </p>
                     )}
@@ -150,19 +150,19 @@ export default function Show({
                     <section className="border border-atalaya-border bg-atalaya-surface p-6">
                         <div className="flex flex-wrap items-center gap-2">
                             <h3 className="mr-2 text-lg font-semibold text-white">
-                                {evento.tipo}
+                                {novedad.tipo}
                             </h3>
-                            <span className={badge} style={estiloGrupo(evento.categoria)}>
-                                {evento.categoria}
+                            <span className={badge} style={estiloGrupo(novedad.categoria)}>
+                                {novedad.categoria}
                             </span>
-                            {!evento.punto && !evento.direccion && !evento.barrio && (
+                            {!novedad.punto && !novedad.direccion && !novedad.barrio && (
                                 <span
                                     className={`${badge} border-atalaya-cyan/60 text-atalaya-cyan`}
                                 >
                                     Sin ubicación
                                 </span>
                             )}
-                            {!evento.cuantificable && (
+                            {!novedad.cuantificable && (
                                 <span
                                     className={`${badge} border-atalaya-border text-atalaya-text-muted`}
                                     title="No cuenta en las estadísticas"
@@ -173,13 +173,13 @@ export default function Show({
                         </div>
 
                         <dl className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-3">
-                            <Dato etiqueta="Fecha de la novedad">{evento.fecha}</Dato>
+                            <Dato etiqueta="Fecha de la novedad">{novedad.fecha}</Dato>
                             <Dato etiqueta="Horario de la novedad">
-                                <span className="font-mono">{evento.hora}</span>
+                                <span className="font-mono">{novedad.hora}</span>
                             </Dato>
-                            {evento.guardia && (
+                            {novedad.guardia && (
                                 <Dato etiqueta="Turno y grupo">
-                                    {evento.guardia}
+                                    {novedad.guardia}
                                 </Dato>
                             )}
                             <Dato
@@ -187,7 +187,7 @@ export default function Show({
                                 className="sm:col-span-3"
                             >
                                 <p className="whitespace-pre-line text-atalaya-text-muted">
-                                    {evento.descripcion || '—'}
+                                    {novedad.descripcion || '—'}
                                 </p>
                             </Dato>
                         </dl>
@@ -197,37 +197,37 @@ export default function Show({
                         <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-atalaya-text-dim">
                             Ubicación
                         </h3>
-                        {evento.punto ? (
+                        {novedad.punto ? (
                             <dl className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-3">
                                 <Dato etiqueta="Punto de monitoreo">
-                                    {evento.punto.codigo} — {evento.punto.nombre}
+                                    {novedad.punto.codigo} — {novedad.punto.nombre}
                                 </Dato>
                                 <Dato etiqueta="Tipo de PM">
-                                    {evento.punto.tipo}
+                                    {novedad.punto.tipo}
                                 </Dato>
-                                {evento.direccion && (
+                                {novedad.direccion && (
                                     <Dato etiqueta="Dirección">
-                                        {evento.direccion}
+                                        {novedad.direccion}
                                     </Dato>
                                 )}
                                 <Dato etiqueta="Barrio / cuadrante">
-                                    {[evento.punto.barrio, evento.punto.cuadrante].filter(Boolean).join(' · ') || '—'}
+                                    {[novedad.punto.barrio, novedad.punto.cuadrante].filter(Boolean).join(' · ') || '—'}
                                 </Dato>
                                 <Dato etiqueta="Coordenadas">
                                     <span className="font-mono text-xs">
-                                        {evento.punto.latitud},{' '}
-                                        {evento.punto.longitud}
+                                        {novedad.punto.latitud},{' '}
+                                        {novedad.punto.longitud}
                                     </span>
                                 </Dato>
                             </dl>
-                        ) : evento.direccion || evento.barrio ? (
+                        ) : novedad.direccion || novedad.barrio ? (
                             <>
                                 <dl className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-3">
                                     <Dato etiqueta="Dirección">
-                                        {evento.direccion || '—'}
+                                        {novedad.direccion || '—'}
                                     </Dato>
                                     <Dato etiqueta="Barrio">
-                                        {evento.barrio || '—'}
+                                        {novedad.barrio || '—'}
                                     </Dato>
                                 </dl>
                                 <p className="mt-4 text-xs text-atalaya-text-dim">
@@ -249,9 +249,9 @@ export default function Show({
                                 Registro
                             </h3>
                             <dl className="mt-4 space-y-4">
-                                <Dato etiqueta="Registró">{evento.autor}</Dato>
+                                <Dato etiqueta="Registró">{novedad.autor}</Dato>
                                 <Dato etiqueta="Fecha de carga en el sistema">
-                                    {evento.registrado}
+                                    {novedad.registrado}
                                 </Dato>
                             </dl>
                         </div>
@@ -262,20 +262,20 @@ export default function Show({
                             </h3>
                             <div className="mt-4">
                                 <EstadoNotificaciones
-                                    notificaciones={evento.notificaciones}
+                                    notificaciones={novedad.notificaciones}
                                     puedeReenviar={puedeReenviar}
                                 />
                             </div>
                         </div>
                     </section>
 
-                    {evento.ampliaciones.length > 0 && (
+                    {novedad.ampliaciones.length > 0 && (
                         <section className="border border-atalaya-border bg-atalaya-surface p-6">
                             <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-atalaya-text-dim">
                                 Ampliaciones
                             </h3>
                             <ol className="mt-4 space-y-4">
-                                {evento.ampliaciones.map((a) => (
+                                {novedad.ampliaciones.map((a) => (
                                     <li
                                         key={a.id}
                                         className="border-l-2 border-atalaya-cyan pl-4 text-sm"
@@ -292,13 +292,13 @@ export default function Show({
                         </section>
                     )}
 
-                    {evento.erratas.length > 0 && (
+                    {novedad.erratas.length > 0 && (
                         <section className="border border-atalaya-border bg-atalaya-surface p-6">
                             <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-atalaya-text-dim">
                                 Fe de erratas
                             </h3>
                             <ol className="mt-4 space-y-4">
-                                {evento.erratas.map((e) => (
+                                {novedad.erratas.map((e) => (
                                     <li
                                         key={e.id}
                                         className="border-l-2 border-atalaya-amber pl-4 text-sm"

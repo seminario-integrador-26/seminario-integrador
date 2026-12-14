@@ -57,7 +57,7 @@ type Item = Opcion | Grupo;
 type PropsOption = { value?: string | number; children?: ReactNode };
 type PropsOptgroup = { label: string; children?: ReactNode };
 
-/** Lo que recibe onChange: imita el evento de un <select> nativo. */
+/** Lo que recibe onChange: imita la novedad de un <select> nativo. */
 export interface SelectChangeEvent {
     target: { id?: string; name?: string; value: string };
 }

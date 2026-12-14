@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreAmpliacionRequest;
 use App\Models\AuditoriaAcceso;
-use App\Models\Evento;
+use App\Models\Novedad;
 use App\Services\AmpliacionService;
 use App\Services\Auth\AuditoriaAccesoService;
-use App\Services\EventoService;
+use App\Services\NovedadService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,35 +23,35 @@ class AmpliacionController extends Controller
 {
     public function __construct(
         private readonly AmpliacionService $ampliaciones,
-        private readonly EventoService $eventos,
+        private readonly NovedadService $novedades,
         private readonly AuditoriaAccesoService $auditoria,
     ) {}
 
-    public function create(Request $request, Evento $evento): Response
+    public function create(Request $request, Novedad $novedad): Response
     {
-        abort_unless($this->eventos->puedeAmpliar($request->user()), 403);
-        abort_if($this->eventos->esConstancia($evento), 403);
+        abort_unless($this->novedades->puedeAmpliar($request->user()), 403);
+        abort_if($this->novedades->esConstancia($novedad), 403);
 
-        return Inertia::render('Ampliacion/Create', $this->eventos->formularioSobre($evento));
+        return Inertia::render('Ampliacion/Create', $this->novedades->formularioSobre($novedad));
     }
 
-    public function store(StoreAmpliacionRequest $request, Evento $evento): RedirectResponse
+    public function store(StoreAmpliacionRequest $request, Novedad $novedad): RedirectResponse
     {
-        abort_unless($this->eventos->puedeAmpliar($request->user()), 403);
+        abort_unless($this->novedades->puedeAmpliar($request->user()), 403);
 
         try {
-            $this->ampliaciones->ampliar($evento, $request->validated('detalle'), $request->user());
+            $this->ampliaciones->ampliar($novedad, $request->validated('detalle'), $request->user());
         } catch (DomainException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
 
         $this->auditoria->registrarAccion(
-            AuditoriaAcceso::EVENTO_AMPLIACION,
+            AuditoriaAcceso::ACCION_AMPLIACION,
             $request->user(),
-            "Ampliación de la novedad #{$evento->id}; cargada por {$evento->usuario->name}.",
+            "Ampliación de la novedad #{$novedad->id}; cargada por {$novedad->usuario->name}.",
         );
 
-        return redirect()->route('eventos.show', $evento)
+        return redirect()->route('novedades.show', $novedad)
             ->with('success', 'Ampliación registrada.');
     }
 }

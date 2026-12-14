@@ -3,13 +3,13 @@
 namespace Tests\Feature\Auditoria;
 
 use App\Models\AuditoriaAcceso;
-use App\Models\Evento;
+use App\Models\Novedad;
 use App\Models\PuntoMonitoreo;
-use App\Models\TipoEvento;
+use App\Models\TipoNovedad;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
-use Database\Seeders\TipoEventoSeeder;
+use Database\Seeders\TipoNovedadSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -51,17 +51,17 @@ class BitacoraTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_registrar_un_evento_queda_en_la_bitacora_con_rol_e_ip(): void
+    public function test_registrar_una_novedad_queda_en_la_bitacora_con_rol_e_ip(): void
     {
         $supervisor = User::factory()->create()->assignRole('Supervisor');
-        $tipo = TipoEvento::factory()->create(['requiere_ubicacion' => true]);
+        $tipo = TipoNovedad::factory()->create(['requiere_ubicacion' => true]);
         $punto = PuntoMonitoreo::factory()->create();
-        $this->seed(TipoEventoSeeder::class);
-        Evento::factory()->aperturaDeTurno()->create(['fecha_hora' => now()->subDays(2)]);
+        $this->seed(TipoNovedadSeeder::class);
+        Novedad::factory()->aperturaDeTurno()->create(['fecha_hora' => now()->subDays(2)]);
 
         $this->actingAs($supervisor)
-            ->post(route('eventos.store'), [
-                'tipo_evento_id' => $tipo->id,
+            ->post(route('novedades.store'), [
+                'tipo_novedad_id' => $tipo->id,
                 'fecha' => now()->subDay()->toDateString(),
                 'hora' => '10:00:00',
                 'punto_monitoreo_id' => $punto->id,
@@ -69,7 +69,7 @@ class BitacoraTest extends TestCase
             ])
             ->assertSessionHasNoErrors();
 
-        $registro = AuditoriaAcceso::where('evento', AuditoriaAcceso::EVENTO_REGISTRO_EVENTO)->first();
+        $registro = AuditoriaAcceso::where('accion', AuditoriaAcceso::ACCION_REGISTRO_NOVEDAD)->first();
 
         $this->assertNotNull($registro);
         $this->assertSame($supervisor->id, $registro->user_id);
@@ -94,7 +94,7 @@ class BitacoraTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('auditoria_accesos', [
-            'evento' => AuditoriaAcceso::EVENTO_ALTA_USUARIO,
+            'accion' => AuditoriaAcceso::ACCION_ALTA_USUARIO,
             'user_id' => $admin->id,
             'rol' => 'Administrador de sistema',
         ]);

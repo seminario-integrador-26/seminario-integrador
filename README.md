@@ -1,7 +1,7 @@
-# Seminario Integrador — Gestión de Eventos del Centro de Monitoreo
+# Seminario Integrador — Gestión de Novedades del Centro de Monitoreo
 
 Plataforma web para registrar, clasificar, localizar, notificar y consultar
-eventos detectados por el Sistema de Videovigilancia de la Municipalidad de
+novedades detectadas por el Sistema de Videovigilancia de la Municipalidad de
 Villa María (UTN FRVM).
 
 ## Stack

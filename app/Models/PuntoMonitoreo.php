@@ -71,9 +71,9 @@ class PuntoMonitoreo extends Model
         return $this->belongsTo(Cuadrante::class);
     }
 
-    public function eventos(): HasMany
+    public function novedades(): HasMany
     {
-        return $this->hasMany(Evento::class);
+        return $this->hasMany(Novedad::class);
     }
 
     /**

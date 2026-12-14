@@ -2,21 +2,21 @@
 
 namespace Tests\Feature\Dashboard;
 
-use App\Models\Evento;
+use App\Models\Novedad;
 use App\Models\Parametro;
 use App\Models\PuntoMonitoreo;
-use App\Models\TipoEvento;
+use App\Models\TipoNovedad;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
-use Database\Seeders\TipoEventoSeeder;
+use Database\Seeders\TipoNovedadSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
- * Consola táctica (Dashboard): turno vigente, feed de eventos y cartografía.
+ * Consola táctica (Dashboard): turno vigente, feed de novedades y cartografía.
  * El turno vigente es la última Apertura de turno sin Cierre posterior.
  */
 class ConsolaTacticaTest extends TestCase
@@ -29,7 +29,7 @@ class ConsolaTacticaTest extends TestCase
     {
         parent::setUp();
 
-        $this->seed([RoleSeeder::class, PermissionSeeder::class, TipoEventoSeeder::class]);
+        $this->seed([RoleSeeder::class, PermissionSeeder::class, TipoNovedadSeeder::class]);
         $this->travelTo(Carbon::parse('2026-10-23 12:00:00'));
 
         $this->supervisor = User::factory()->create()->assignRole('Supervisor');
@@ -38,18 +38,18 @@ class ConsolaTacticaTest extends TestCase
     /**
      * @param  array<string, mixed>  $atributos
      */
-    private function evento(string $fechaHora, array $atributos = []): Evento
+    private function novedad(string $fechaHora, array $atributos = []): Novedad
     {
-        return Evento::factory()->create([
+        return Novedad::factory()->create([
             'usuario_id' => $this->supervisor->id,
             'fecha_hora' => $fechaHora,
             ...$atributos,
         ]);
     }
 
-    private function interno(string $tipo, string $fechaHora): Evento
+    private function interno(string $tipo, string $fechaHora): Novedad
     {
-        return $this->evento($fechaHora, ['tipo_evento_id' => TipoEvento::interno($tipo)]);
+        return $this->novedad($fechaHora, ['tipo_novedad_id' => TipoNovedad::interno($tipo)]);
     }
 
     public function test_el_invitado_no_accede_al_panel(): void
@@ -59,8 +59,8 @@ class ConsolaTacticaTest extends TestCase
 
     public function test_el_panel_muestra_la_apertura_vigente(): void
     {
-        $apertura = $this->evento('2026-10-23 06:00:00', [
-            'tipo_evento_id' => TipoEvento::interno(TipoEvento::APERTURA_TURNO),
+        $apertura = $this->novedad('2026-10-23 06:00:00', [
+            'tipo_novedad_id' => TipoNovedad::interno(TipoNovedad::APERTURA_TURNO),
             'franja' => 'manana',
             'grupo_guardia' => 2,
         ]);
@@ -81,8 +81,8 @@ class ConsolaTacticaTest extends TestCase
 
     public function test_con_un_cierre_posterior_no_hay_turno_vigente(): void
     {
-        $this->interno(TipoEvento::APERTURA_TURNO, '2026-10-23 06:00:00');
-        $this->interno(TipoEvento::CIERRE_TURNO, '2026-10-23 11:00:00');
+        $this->interno(TipoNovedad::APERTURA_TURNO, '2026-10-23 06:00:00');
+        $this->interno(TipoNovedad::CIERRE_TURNO, '2026-10-23 11:00:00');
 
         $this->actingAs($this->supervisor)
             ->get(route('dashboard'))
@@ -96,52 +96,52 @@ class ConsolaTacticaTest extends TestCase
      */
     public function test_el_feed_trae_las_novedades_de_los_ultimos_dias_y_no_solo_del_turno(): void
     {
-        $this->evento('2026-10-08 23:00:00'); // fuera de la ventana de 14 días
-        $this->interno(TipoEvento::APERTURA_TURNO, '2026-10-22 22:00:00');
-        $deOtroTurno = $this->evento('2026-10-23 01:00:00');
-        $this->interno(TipoEvento::CIERRE_TURNO, '2026-10-23 05:59:00');
+        $this->novedad('2026-10-08 23:00:00'); // fuera de la ventana de 14 días
+        $this->interno(TipoNovedad::APERTURA_TURNO, '2026-10-22 22:00:00');
+        $deOtroTurno = $this->novedad('2026-10-23 01:00:00');
+        $this->interno(TipoNovedad::CIERRE_TURNO, '2026-10-23 05:59:00');
 
-        $apertura = $this->interno(TipoEvento::APERTURA_TURNO, '2026-10-23 06:00:00');
-        $delTurno = $this->evento('2026-10-23 08:00:00');
+        $apertura = $this->interno(TipoNovedad::APERTURA_TURNO, '2026-10-23 06:00:00');
+        $delTurno = $this->novedad('2026-10-23 08:00:00');
 
         $this->actingAs($this->supervisor)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('diasPanel', 14)
-                ->has('eventos', 5)
-                ->where('eventos.0.id', $delTurno->id)
-                ->where('eventos.0.en_turno', true)
-                ->where('eventos.1.id', $apertura->id)
-                ->where('eventos.1.en_turno', true)
-                ->where('eventos.3.id', $deOtroTurno->id)
-                ->where('eventos.3.en_turno', false)
-                ->missing('eventos.0.turno_id')
+                ->has('novedades', 5)
+                ->where('novedades.0.id', $delTurno->id)
+                ->where('novedades.0.en_turno', true)
+                ->where('novedades.1.id', $apertura->id)
+                ->where('novedades.1.en_turno', true)
+                ->where('novedades.3.id', $deOtroTurno->id)
+                ->where('novedades.3.en_turno', false)
+                ->missing('novedades.0.turno_id')
             );
     }
 
     public function test_la_ventana_del_panel_es_configurable(): void
     {
         Parametro::create(['clave' => Parametro::PANEL_DIAS, 'valor' => 1]);
-        $this->evento('2026-10-21 23:00:00');
-        $this->evento('2026-10-22 09:00:00');
+        $this->novedad('2026-10-21 23:00:00');
+        $this->novedad('2026-10-22 09:00:00');
 
         $this->actingAs($this->supervisor)
             ->get(route('dashboard'))
-            ->assertInertia(fn (Assert $page) => $page->where('diasPanel', 1)->has('eventos', 1));
+            ->assertInertia(fn (Assert $page) => $page->where('diasPanel', 1)->has('novedades', 1));
     }
 
     public function test_sin_turno_vigente_el_feed_trae_las_ultimas_novedades(): void
     {
-        $this->evento('2026-10-23 08:00:00');
-        $this->evento('2026-10-23 09:00:00');
+        $this->novedad('2026-10-23 08:00:00');
+        $this->novedad('2026-10-23 09:00:00');
 
         $this->actingAs($this->supervisor)
             ->get(route('dashboard'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('turno', null)
-                ->has('eventos', 2)
-                ->where('eventos.0.en_turno', false));
+                ->has('novedades', 2)
+                ->where('novedades.0.en_turno', false));
     }
 
     /**
@@ -149,17 +149,17 @@ class ConsolaTacticaTest extends TestCase
      */
     public function test_los_no_cuantificables_quedan_fuera_del_conteo(): void
     {
-        $this->interno(TipoEvento::APERTURA_TURNO, '2026-10-23 06:00:00');
+        $this->interno(TipoNovedad::APERTURA_TURNO, '2026-10-23 06:00:00');
 
-        $cuantificable = TipoEvento::factory()->delGrupo('policia')->create(['es_cuantificable' => true]);
-        $this->evento('2026-10-23 08:00:00', ['tipo_evento_id' => $cuantificable->id]);
+        $cuantificable = TipoNovedad::factory()->delGrupo('policia')->create(['es_cuantificable' => true]);
+        $this->novedad('2026-10-23 08:00:00', ['tipo_novedad_id' => $cuantificable->id]);
         $this->interno('Nota', '2026-10-23 09:00:00');
 
         $this->actingAs($this->supervisor)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->has('eventos', 3)
+                ->has('novedades', 3)
                 ->where('conteoPorCategoria.Policía', 1)
                 ->where('conteoPorCategoria.Internos', 0)
             );

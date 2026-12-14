@@ -53,15 +53,15 @@ class GestionPermisosTest extends TestCase
 
         $this->actingAs($this->admin())
             ->put(route('roles.permisos.update', $rol->id), [
-                'permisos' => ['eventos.consultar', 'reportes.imprimir'],
+                'permisos' => ['novedades.consultar', 'reportes.imprimir'],
             ])
             ->assertSessionHasNoErrors();
 
         $rol = $rol->fresh();
         $this->assertTrue($rol->hasPermissionTo('reportes.imprimir'));
-        $this->assertTrue($rol->hasPermissionTo('eventos.consultar'));
-        // 'eventos.registrar' venía de la matriz y no fue enviado: se quitó.
-        $this->assertFalse($rol->hasPermissionTo('eventos.registrar'));
+        $this->assertTrue($rol->hasPermissionTo('novedades.consultar'));
+        // 'novedades.registrar' venía de la matriz y no fue enviado: se quitó.
+        $this->assertFalse($rol->hasPermissionTo('novedades.registrar'));
     }
 
     public function test_el_admin_de_sistema_conserva_usuarios_gestionar_aunque_se_intente_quitar(): void
@@ -71,7 +71,7 @@ class GestionPermisosTest extends TestCase
         // Se envía la lista sin 'usuarios.gestionar': el service lo re-agrega.
         $this->actingAs($this->admin())
             ->put(route('roles.permisos.update', $rol->id), [
-                'permisos' => ['eventos.consultar'],
+                'permisos' => ['novedades.consultar'],
             ])
             ->assertSessionHasNoErrors();
 

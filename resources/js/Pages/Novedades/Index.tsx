@@ -10,17 +10,17 @@ import FechaInput from '@/Components/FechaInput';
 import TextInput from '@/Components/TextInput';
 import Select from '@/Components/Select';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import type { ItemCatalogo, Notificacion, Opciones, PageProps, Paginador, PuntoMapa, TipoEventoOpcion } from '@/types';
+import type { ItemCatalogo, Notificacion, Opciones, PageProps, Paginador, PuntoMapa, TipoNovedadOpcion } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
-/** Fila de la tabla (EventoController::index). */
-interface EventoFila {
+/** Fila de la tabla (NovedadController::index). */
+interface NovedadFila {
     id: number;
     /** dd/mm/aaaa hh:mm:ss */
     fecha_hora: string;
     tipo: string;
-    /** Nombre del GrupoEvento. */
+    /** Nombre del GrupoNovedad. */
     categoria: string;
     informativo: boolean;
     /** "CODIGO — Nombre" o null si no tiene ubicación. */
@@ -31,10 +31,10 @@ interface EventoFila {
     corregido: boolean;
 }
 
-/** Filtros de la búsqueda (BuscarEventosRequest); vacío = '' o []. */
+/** Filtros de la búsqueda (BuscarNovedadesRequest); vacío = '' o []. */
 interface Filtros {
     categorias: string[];
-    tipo_evento_id: string;
+    tipo_novedad_id: string;
     punto_monitoreo_id: string;
     tipo_punto: string;
     barrio_id: string;
@@ -52,9 +52,9 @@ interface Filtros {
 type CampoTexto = Exclude<keyof Filtros, 'categorias'>;
 
 interface Props {
-    eventos: Paginador<EventoFila>;
+    novedades: Paginador<NovedadFila>;
     filtros: Partial<Filtros>;
-    tipos: TipoEventoOpcion[];
+    tipos: TipoNovedadOpcion[];
     categorias: Opciones;
     puntos: PuntoMapa[];
     tiposPunto: Opciones;
@@ -70,7 +70,7 @@ interface Exportacion {
 
 const filtrosVacios: Filtros = {
     categorias: [],
-    tipo_evento_id: '',
+    tipo_novedad_id: '',
     punto_monitoreo_id: '',
     tipo_punto: '',
     barrio_id: '',
@@ -85,7 +85,7 @@ const filtrosVacios: Filtros = {
     direccion: '',
 };
 
-// US-011: eventos informativos (tipo no cuantificable) y sin ubicación.
+// US-011: novedades informativas (tipo no cuantificable) y sin ubicación.
 const alcances: Opciones = {
     con_ubicacion: 'Solo con ubicación',
     sin_ubicacion: 'Solo sin ubicación',
@@ -113,7 +113,7 @@ const conValor = (valores: Partial<Filtros>) =>
     );
 
 export default function Index({
-    eventos,
+    novedades,
     filtros,
     tipos,
     categorias,
@@ -142,7 +142,7 @@ export default function Index({
 
         const espera = setTimeout(
             () =>
-                router.get(route('eventos.index'), conValor(form), {
+                router.get(route('novedades.index'), conValor(form), {
                     preserveState: true,
                     preserveScroll: true,
                     replace: true,
@@ -181,12 +181,12 @@ export default function Index({
 
         try {
             const respuesta = await fetch(
-                route('reportes.eventos.planilla', { ...conValor(form), formato }),
+                route('reportes.novedades.planilla', { ...conValor(form), formato }),
                 { headers: { Accept: 'application/octet-stream' } },
             );
 
             if (respuesta.status === 422) {
-                // Motivo legible del servidor (p. ej. demasiados eventos para .xls).
+                // Motivo legible del servidor (p. ej. demasiados novedades para .xls).
                 setExportacion({ estado: 'error', mensaje: await respuesta.text() });
                 return;
             }
@@ -198,7 +198,7 @@ export default function Index({
             const nombre =
                 /filename="([^"]+)"/.exec(
                     respuesta.headers.get('Content-Disposition') ?? '',
-                )?.[1] ?? `Eventos_CMU.${formato}`;
+                )?.[1] ?? `Novedades_CMU.${formato}`;
             const url = URL.createObjectURL(await respuesta.blob());
             const enlace = Object.assign(document.createElement('a'), {
                 href: url,
@@ -209,7 +209,7 @@ export default function Index({
 
             setExportacion({
                 estado: 'ok',
-                mensaje: `Exportación completada: ${nombre} (${respuesta.headers.get('X-Cantidad-Eventos')} novedades).`,
+                mensaje: `Exportación completada: ${nombre} (${respuesta.headers.get('X-Cantidad-Novedades')} novedades).`,
             });
         } catch {
             setExportacion({
@@ -290,13 +290,13 @@ export default function Index({
 
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-6">
                             <div className="lg:col-span-2">
-                                <InputLabel htmlFor="tipo_evento_id" value="Tipo" />
+                                <InputLabel htmlFor="tipo_novedad_id" value="Tipo" />
                                 <Select
-                                    id="tipo_evento_id"
+                                    id="tipo_novedad_id"
                                     buscable
                                     className="mt-1"
-                                    value={form.tipo_evento_id}
-                                    onChange={cambiar('tipo_evento_id')}
+                                    value={form.tipo_novedad_id}
+                                    onChange={cambiar('tipo_novedad_id')}
                                 >
                                     <option value="">Todos</option>
                                     {tipos.map((t) => (
@@ -305,7 +305,7 @@ export default function Index({
                                         </option>
                                     ))}
                                 </Select>
-                                <InputError message={errors.tipo_evento_id} />
+                                <InputError message={errors.tipo_novedad_id} />
                             </div>
 
                             <div className="lg:col-span-2">
@@ -507,9 +507,9 @@ export default function Index({
 
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <p className="text-sm text-atalaya-text-muted">
-                            {eventos.total === 0
+                            {novedades.total === 0
                                 ? 'Sin resultados.'
-                                : `Mostrando ${eventos.from}–${eventos.to} de ${eventos.total} novedades.`}
+                                : `Mostrando ${novedades.from}–${novedades.to} de ${novedades.total} novedades.`}
                         </p>
                         {puedeExportar && (
                             <div className="flex items-center gap-2">
@@ -519,7 +519,7 @@ export default function Index({
                                         type="button"
                                         onClick={() => exportar(formato)}
                                         disabled={
-                                            eventos.total === 0 ||
+                                            novedades.total === 0 ||
                                             exportacion?.estado === 'generando'
                                         }
                                     >
@@ -562,11 +562,11 @@ export default function Index({
                             ))}
                         </Cabecera>
                         <Cuerpo>
-                            {eventos.data.length === 0 && (
+                            {novedades.data.length === 0 && (
                                 <FilaVacia columnas={columnas.length}>No hay novedades registradas con esos filtros.</FilaVacia>
                             )}
-                            {eventos.data.map((e) => (
-                                <Fila key={e.id} onClick={() => router.visit(route('eventos.show', e.id))}>
+                            {novedades.data.map((e) => (
+                                <Fila key={e.id} onClick={() => router.visit(route('novedades.show', e.id))}>
                                     <Celda tono="tenue" mono nowrap>
                                         {e.id}
                                         {e.corregido && (
@@ -609,7 +609,7 @@ export default function Index({
                         </Cuerpo>
                     </Tabla>
 
-                    <Paginacion paginador={eventos} />
+                    <Paginacion paginador={novedades} />
                 </div>
             </div>
         </AuthenticatedLayout>

@@ -15,18 +15,18 @@ class DashboardController extends Controller
     public function __construct(private readonly DashboardService $dashboard) {}
 
     /**
-     * Consola táctica de monitoreo: turno vigente, feed de eventos y cartografía.
+     * Consola táctica de monitoreo: turno vigente, feed de novedades y cartografía.
      */
     public function index(): Response
     {
         $apertura = $this->dashboard->aperturaVigente();
-        $eventos = $this->dashboard->eventosRecientes($apertura);
+        $novedades = $this->dashboard->novedadesRecientes($apertura);
 
         return Inertia::render('Dashboard', [
             'turno' => $this->dashboard->turnoVigente($apertura),
             'diasPanel' => Parametro::valor(Parametro::PANEL_DIAS),
-            'eventos' => $eventos,
-            'conteoPorCategoria' => $this->dashboard->conteoPorCategoria($eventos),
+            'novedades' => $novedades,
+            'conteoPorCategoria' => $this->dashboard->conteoPorCategoria($novedades),
             'puntosMonitoreo' => $this->dashboard->puntosMonitoreo(),
         ]);
     }

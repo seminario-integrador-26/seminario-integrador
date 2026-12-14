@@ -2,11 +2,11 @@
 
 namespace App\Services;
 
-use App\Models\Evento;
-use App\Models\GrupoEvento;
+use App\Models\GrupoNovedad;
+use App\Models\Novedad;
 use App\Models\Parametro;
 use App\Models\PuntoMonitoreo;
-use App\Models\TipoEvento;
+use App\Models\TipoNovedad;
 use Illuminate\Support\Collection;
 
 /**
@@ -24,20 +24,20 @@ class DashboardService
     /**
      * Turno vigente: la última Apertura de turno sin Cierre posterior.
      */
-    public function aperturaVigente(): ?Evento
+    public function aperturaVigente(): ?Novedad
     {
         return $this->libro->aperturaVigente()?->load('usuario:id,name');
     }
 
     /**
-     * Turno vigente aplanado para la UI; `id` es el número del evento de apertura.
+     * Turno vigente aplanado para la UI; `id` es el número de la novedad de apertura.
      *
      * `franja` es la etiqueta ("Mañana") y `grupo_guardia` el grupo de 1 a 4;
      * los dos los indica el Supervisor al abrir (null en aperturas viejas).
      *
      * @return array{id: int, fecha: string, hora_inicio: string, supervisor: ?string, transcurrido: string, franja: ?string, grupo_guardia: ?int}|null
      */
-    public function turnoVigente(?Evento $apertura): ?array
+    public function turnoVigente(?Novedad $apertura): ?array
     {
         if (! $apertura) {
             return null;
@@ -49,7 +49,7 @@ class DashboardService
             'hora_inicio' => $apertura->fecha_hora->format('H:i'),
             'supervisor' => $apertura->usuario?->name,
             'transcurrido' => $this->transcurrido($apertura),
-            'franja' => Evento::FRANJAS[$apertura->franja] ?? null,
+            'franja' => Novedad::FRANJAS[$apertura->franja] ?? null,
             'grupo_guardia' => $apertura->grupo_guardia,
         ];
     }
@@ -63,20 +63,20 @@ class DashboardService
      *
      * @return array<int, array<string, mixed>>
      */
-    public function eventosRecientes(?Evento $apertura): array
+    public function novedadesRecientes(?Novedad $apertura): array
     {
-        $constancias = TipoEvento::constanciaIds();
+        $constancias = TipoNovedad::constanciaIds();
         $desde = now()->subDays(Parametro::valor(Parametro::PANEL_DIAS))->startOfDay();
 
         if ($apertura && $apertura->fecha_hora->lt($desde)) {
             $desde = $apertura->fecha_hora;
         }
 
-        return Evento::vigentes()
+        return Novedad::vigentes()
             ->where('fecha_hora', '>=', $desde)
             ->with([
-                'tipoEvento:id,nombre,grupo_evento_id,es_cuantificable',
-                'tipoEvento.grupoEvento:id,nombre',
+                'tipoNovedad:id,nombre,grupo_novedad_id,es_cuantificable',
+                'tipoNovedad.grupoNovedad:id,nombre',
                 'puntoMonitoreo:id,codigo,nombre,latitud,longitud',
                 'barrio:id,nombre',
                 'usuario:id,name',
@@ -84,14 +84,14 @@ class DashboardService
             ->orderByDesc('fecha_hora')
             ->orderByDesc('id')
             ->get()
-            ->map(fn (Evento $e) => [
+            ->map(fn (Novedad $e) => [
                 'id' => $e->id,
                 'codigo' => $e->codigo(),
                 // Errata o Ampliación: se le hace errata, pero no ampliación.
-                'constancia' => in_array($e->tipo_evento_id, $constancias, true),
-                'categoria' => $e->tipoEvento->grupoEvento->nombre,
-                'es_cuantificable' => $e->tipoEvento->es_cuantificable,
-                'tipo' => $e->tipoEvento->nombre,
+                'constancia' => in_array($e->tipo_novedad_id, $constancias, true),
+                'categoria' => $e->tipoNovedad->grupoNovedad->nombre,
+                'es_cuantificable' => $e->tipoNovedad->es_cuantificable,
+                'tipo' => $e->tipoNovedad->nombre,
                 'ubicacion' => $e->ubicacion(),
                 'latitud' => $e->puntoMonitoreo?->latitud,
                 'longitud' => $e->puntoMonitoreo?->longitud,
@@ -105,22 +105,22 @@ class DashboardService
     }
 
     /**
-     * Desglose por grupo de evento. Los tipos no cuantificables (RN-04)
+     * Desglose por grupo de novedad. Los tipos no cuantificables (RN-04)
      * quedan fuera del conteo estadístico.
      *
-     * @param  array<int, array<string, mixed>>  $eventos
+     * @param  array<int, array<string, mixed>>  $novedades
      * @return array<string, int>
      */
-    public function conteoPorCategoria(array $eventos): array
+    public function conteoPorCategoria(array $novedades): array
     {
-        $conteo = array_fill_keys(array_values(GrupoEvento::opciones()), 0);
+        $conteo = array_fill_keys(array_values(GrupoNovedad::opciones()), 0);
 
-        foreach ($eventos as $evento) {
-            if (! $evento['es_cuantificable']) {
+        foreach ($novedades as $novedad) {
+            if (! $novedad['es_cuantificable']) {
                 continue;
             }
 
-            $conteo[$evento['categoria']] = ($conteo[$evento['categoria']] ?? 0) + 1;
+            $conteo[$novedad['categoria']] = ($conteo[$novedad['categoria']] ?? 0) + 1;
         }
 
         return $conteo;
@@ -139,7 +139,7 @@ class DashboardService
     /**
      * Tiempo transcurrido desde la apertura del turno, en formato "04h 12m".
      */
-    private function transcurrido(Evento $apertura): string
+    private function transcurrido(Novedad $apertura): string
     {
         $minutos = max(0, (int) $apertura->fecha_hora->diffInMinutes(now()));
 

@@ -13,7 +13,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import type { ItemCatalogo, PageProps, Paginador, PuntoMapa, TipoPuntoItem } from '@/types';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 
-/** Fila del listado (PuntoMonitoreo con relaciones y eventos_count). */
+/** Fila del listado (PuntoMonitoreo con relaciones y novedades_count). */
 interface PuntoFila {
     id: number;
     codigo: string;
@@ -23,7 +23,7 @@ interface PuntoFila {
     tipo_punto_monitoreo: { id: number; codigo: string; nombre: string };
     barrio: ItemCatalogo | null;
     cuadrante: ItemCatalogo | null;
-    eventos_count: number;
+    novedades_count: number;
 }
 
 // type (no interface): router.get() exige un objeto indexable.
@@ -259,14 +259,14 @@ export default function Index({ puntos, filtros, resumen, mapa, tiposPunto, barr
                                             <Insignia color="border-atalaya-amber/60 text-atalaya-amber">Sin relevar</Insignia>
                                         )}
                                     </Celda>
-                                    <Celda alinear="derecha" mono>{p.eventos_count}</Celda>
+                                    <Celda alinear="derecha" mono>{p.novedades_count}</Celda>
                                     <CeldaAcciones>
                                         <Accion icono="editar" etiqueta={`Editar ${p.codigo}`} href={route('puntos.edit', p.id)} />
                                         <Accion
                                             icono="eliminar"
-                                            etiqueta={p.eventos_count === 0 ? `Eliminar ${p.codigo}` : 'Tiene novedades: no se puede eliminar'}
+                                            etiqueta={p.novedades_count === 0 ? `Eliminar ${p.codigo}` : 'Tiene novedades: no se puede eliminar'}
                                             variante="peligro"
-                                            disabled={p.eventos_count > 0}
+                                            disabled={p.novedades_count > 0}
                                             onClick={() => setPorEliminar(p)}
                                         />
                                     </CeldaAcciones>

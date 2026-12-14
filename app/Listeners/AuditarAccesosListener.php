@@ -12,7 +12,7 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Events\Dispatcher;
 
 /**
- * OBSERVER: eventos de autenticación -> log de auditoría (US-001).
+ * OBSERVER: novedades de autenticación -> log de auditoría (US-001).
  * Se ejecuta en sincrónico a propósito: la traza debe quedar escrita aunque
  * la cola esté caída.
  */
@@ -25,7 +25,7 @@ class AuditarAccesosListener
         $user = $event->user;
 
         $this->auditoria->registrar(
-            AuditoriaAcceso::EVENTO_LOGIN,
+            AuditoriaAcceso::ACCION_LOGIN,
             $user->getAttribute('email') ?? '',
             $user instanceof User ? $user : null,
         );
@@ -39,7 +39,7 @@ class AuditarAccesosListener
             : User::where('username', $usuario)->first();
 
         $this->auditoria->registrar(
-            AuditoriaAcceso::EVENTO_LOGIN_FALLIDO,
+            AuditoriaAcceso::ACCION_LOGIN_FALLIDO,
             $user?->email ?? $usuario,
             $user,
             "Intento fallido con el usuario '{$usuario}'.",
@@ -55,7 +55,7 @@ class AuditarAccesosListener
         }
 
         $this->auditoria->registrar(
-            AuditoriaAcceso::EVENTO_LOGOUT,
+            AuditoriaAcceso::ACCION_LOGOUT,
             $user->getAttribute('email') ?? '',
             $user instanceof User ? $user : null,
         );
@@ -67,7 +67,7 @@ class AuditarAccesosListener
         $user = User::where('username', $usuario)->first();
 
         $this->auditoria->registrar(
-            AuditoriaAcceso::EVENTO_BLOQUEO,
+            AuditoriaAcceso::ACCION_BLOQUEO,
             $user?->email ?? $usuario,
             $user,
             "Cuenta bloqueada tras superar los intentos (usuario '{$usuario}').",

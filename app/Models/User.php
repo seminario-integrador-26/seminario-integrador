@@ -36,10 +36,10 @@ class User extends Authenticatable
     }
 
     /**
-     * Eventos registrados por el usuario (Supervisor).
+     * Novedades registradas por el usuario (Supervisor).
      */
-    public function eventos(): HasMany
+    public function novedades(): HasMany
     {
-        return $this->hasMany(Evento::class, 'usuario_id');
+        return $this->hasMany(Novedad::class, 'usuario_id');
     }
 }

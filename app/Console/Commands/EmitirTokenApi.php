@@ -14,7 +14,6 @@ use Illuminate\Console\Command;
  */
 class EmitirTokenApi extends Command
 {
-
     protected $signature = 'api:token
         {username : Usuario dueño del token (p. ej. una cuenta de Gobierno Abierto)}
         {nombre : Para qué/quién es el token (p. ej. "Portal Datos Abiertos")}
@@ -45,7 +44,7 @@ class EmitirTokenApi extends Command
         $this->info('Token emitido. Copialo ahora: no se vuelve a mostrar.');
         $this->line($token->plainTextToken);
         $this->newLine();
-        $this->line('Uso: Authorization: Bearer <token>  ·  GET /api/v1/eventos');
+        $this->line('Uso: Authorization: Bearer <token>  ·  GET /api/v1/novedades');
 
         return self::SUCCESS;
     }

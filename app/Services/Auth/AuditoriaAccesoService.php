@@ -16,11 +16,11 @@ class AuditoriaAccesoService
     public function __construct(private readonly Request $request) {}
 
     /**
-     * Registra un evento de acceso/acción. Si no se pasa el rol, lo toma del
+     * Registra una acción de acceso. Si no se pasa el rol, lo toma del
      * usuario (snapshot del rol al momento de la acción).
      */
     public function registrar(
-        string $evento,
+        string $accion,
         string $email,
         ?User $user = null,
         ?string $descripcion = null,
@@ -30,7 +30,7 @@ class AuditoriaAccesoService
             'user_id' => $user?->getKey(),
             'email' => $email,
             'rol' => $rol ?? $user?->getRoleNames()->first(),
-            'evento' => $evento,
+            'accion' => $accion,
             'descripcion' => $descripcion,
             'ip_address' => $this->request->ip(),
             'user_agent' => substr((string) $this->request->userAgent(), 0, 1000),

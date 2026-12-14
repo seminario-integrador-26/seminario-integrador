@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
  * SINGLE RESPONSIBILITY: estadísticas.
  * STRATEGY + DEPENDENCY INVERSION: delega el cómo del cálculo en un
  * EstadisticaCalculadorInterface concreto, elegido según el período.
- * REGLA DE NEGOCIO: excluir TipoEvento con es_cuantificable = false.
+ * REGLA DE NEGOCIO: excluir TipoNovedad con es_cuantificable = false.
  */
 class EstadisticaService
 {

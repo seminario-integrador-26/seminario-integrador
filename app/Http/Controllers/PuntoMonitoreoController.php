@@ -39,7 +39,7 @@ class PuntoMonitoreoController extends Controller
 
         $listado = PuntoMonitoreo::query()
             ->with(['tipoPuntoMonitoreo:id,codigo,nombre', 'barrio:id,nombre', 'cuadrante:id,nombre'])
-            ->withCount('eventos')
+            ->withCount('novedades')
             ->when($filtros['buscar'] ?? null, fn (Builder $q, $texto) => $q->where(fn (Builder $w) => $w
                 ->whereRaw('lower(codigo) like ?', ['%'.mb_strtolower($texto).'%'])
                 ->orWhereRaw('lower(nombre) like ?', ['%'.mb_strtolower($texto).'%'])
@@ -84,7 +84,7 @@ class PuntoMonitoreoController extends Controller
         $datos = $request->validate(PuntoMonitoreoService::reglas(), PuntoMonitoreoService::mensajes());
         $punto = PuntoMonitoreo::create($datos);
 
-        $this->auditar($request, AuditoriaAcceso::EVENTO_PM_ALTA, "PM {$punto->codigo} creado.");
+        $this->auditar($request, AuditoriaAcceso::ACCION_PM_ALTA, "PM {$punto->codigo} creado.");
 
         return redirect()->route('puntos.index')->with('success', "PM {$punto->codigo} creado.");
     }
@@ -107,22 +107,22 @@ class PuntoMonitoreoController extends Controller
         $cambios = implode(', ', array_keys($punto->getDirty()));
         $punto->save();
 
-        $this->auditar($request, AuditoriaAcceso::EVENTO_PM_MOD, "PM {$punto->codigo} actualizado".($cambios ? " ({$cambios})." : '.'));
+        $this->auditar($request, AuditoriaAcceso::ACCION_PM_MOD, "PM {$punto->codigo} actualizado".($cambios ? " ({$cambios})." : '.'));
 
         return redirect()->route('puntos.index')->with('success', "PM {$punto->codigo} actualizado.");
     }
 
     /**
-     * Un PM con eventos no se borra: los eventos son inmutables y lo referencian.
+     * Un PM con novedades no se borra: las novedades son inmutables y lo referencian.
      */
     public function destroy(Request $request, PuntoMonitoreo $punto): RedirectResponse
     {
-        if ($punto->eventos()->exists()) {
+        if ($punto->novedades()->exists()) {
             return back()->with('error', "El PM {$punto->codigo} tiene novedades registradas: no se puede eliminar.");
         }
 
         $punto->delete();
-        $this->auditar($request, AuditoriaAcceso::EVENTO_PM_BAJA, "PM {$punto->codigo} eliminado.");
+        $this->auditar($request, AuditoriaAcceso::ACCION_PM_BAJA, "PM {$punto->codigo} eliminado.");
 
         return back()->with('success', "PM {$punto->codigo} eliminado.");
     }
@@ -142,7 +142,7 @@ class PuntoMonitoreoController extends Controller
         }
 
         $mensaje = "Importación completa: {$resultado['nuevos']} PM nuevos y {$resultado['actualizados']} actualizados.";
-        $this->auditar($request, AuditoriaAcceso::EVENTO_PM_IMPORT, $mensaje);
+        $this->auditar($request, AuditoriaAcceso::ACCION_PM_IMPORT, $mensaje);
 
         return back()->with('success', $mensaje);
     }

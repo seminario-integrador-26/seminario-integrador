@@ -3,14 +3,14 @@
 namespace App\Services;
 
 use App\Models\GrupoInteresado;
-use App\Models\TipoEvento;
+use App\Models\TipoNovedad;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
  * US-028: grupos destinatarios de WhatsApp y su correspondencia con los tipos
- * de evento. Los cambios rigen para el próximo evento: el listener lee la
+ * de novedad. Los cambios rigen para el próximo novedad: el listener lee la
  * correspondencia al momento de notificar, no hay caché.
  *
  * "Fuerza de respuesta" (Bomberos, Guardia Local, Policía) se modela como el
@@ -36,8 +36,8 @@ class GrupoInteresadoService
             'contactos.*.nombre' => ['required', 'string', 'max:100'],
             // Formato internacional sin "+": 54 9 353 4000000.
             'contactos.*.numero_whatsapp' => ['required', 'regex:/^\d{10,15}$/', 'distinct'],
-            'tipos_evento' => ['array'],
-            'tipos_evento.*' => ['integer', 'exists:tipos_evento,id'],
+            'tipos_novedad' => ['array'],
+            'tipos_novedad.*' => ['integer', 'exists:tipos_novedad,id'],
         ];
     }
 
@@ -85,7 +85,7 @@ class GrupoInteresadoService
                 $cambios[] = 'contactos';
             }
 
-            $tipos = $grupo->tiposEvento()->sync($datos['tipos_evento'] ?? []);
+            $tipos = $grupo->tiposNovedad()->sync($datos['tipos_novedad'] ?? []);
 
             if ($tipos['attached'] || $tipos['detached']) {
                 $cambios[] = 'tipos de novedad ('.$this->describirTipos($tipos['attached'], $tipos['detached']).')';
@@ -97,21 +97,21 @@ class GrupoInteresadoService
     }
 
     /**
-     * Guarda la matriz completa tipo de evento × grupo.
+     * Guarda la matriz completa tipo de novedad × grupo.
      *
-     * @param  list<array{tipo_evento_id: int, grupo_interesado_id: int}>  $pares
+     * @param  list<array{tipo_novedad_id: int, grupo_interesado_id: int}>  $pares
      * @return string detalle de altas y bajas ('' si no cambió nada)
      */
     public function actualizarCorrespondencias(array $pares): string
     {
         return DB::transaction(function () use ($pares) {
             $nuevos = collect($pares)->groupBy('grupo_interesado_id')
-                ->map(fn ($filas) => $filas->pluck('tipo_evento_id')->map(fn ($id) => (int) $id)->unique()->values()->all());
+                ->map(fn ($filas) => $filas->pluck('tipo_novedad_id')->map(fn ($id) => (int) $id)->unique()->values()->all());
 
             $detalle = [];
 
             foreach (GrupoInteresado::orderBy('nombre')->get() as $grupo) {
-                $resultado = $grupo->tiposEvento()->sync($nuevos->get($grupo->id, []));
+                $resultado = $grupo->tiposNovedad()->sync($nuevos->get($grupo->id, []));
 
                 if ($resultado['attached'] || $resultado['detached']) {
                     $detalle[] = "{$grupo->nombre}: ".$this->describirTipos($resultado['attached'], $resultado['detached']);
@@ -125,13 +125,13 @@ class GrupoInteresadoService
     }
 
     /**
-     * La matriz manda: TipoEvento.notifica = tiene al menos un grupo asignado.
+     * La matriz manda: TipoNovedad.notifica = tiene al menos un grupo asignado.
      * Se recalcula después de cada cambio de correspondencias o baja de grupo.
      */
     public function sincronizarNotifica(): void
     {
-        TipoEvento::query()->update([
-            'notifica' => DB::raw('exists (select 1 from grupo_interesado_tipo_evento p where p.tipo_evento_id = tipos_evento.id)'),
+        TipoNovedad::query()->update([
+            'notifica' => DB::raw('exists (select 1 from grupo_interesado_tipo_novedad p where p.tipo_novedad_id = tipos_novedad.id)'),
         ]);
     }
 
@@ -143,7 +143,7 @@ class GrupoInteresadoService
      */
     private function describirTipos(array $agregados, array $quitados): string
     {
-        $nombres = TipoEvento::whereIn('id', [...$agregados, ...$quitados])->pluck('nombre', 'id');
+        $nombres = TipoNovedad::whereIn('id', [...$agregados, ...$quitados])->pluck('nombre', 'id');
 
         return Str::limit(implode(', ', [
             ...array_map(fn ($id) => '+'.$nombres[$id], $agregados),

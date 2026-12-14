@@ -13,7 +13,7 @@ use Tests\TestCase;
 /**
  * La matriz de PermissionSeeder es la fuente de verdad de qué puede cada rol
  * (CLAUDE.md): el Administrativo es SOLO visualización y no gestiona usuarios
- * ni tipos de evento.
+ * ni tipos de novedad.
  */
 class MatrizPermisosTest extends TestCase
 {
@@ -38,8 +38,8 @@ class MatrizPermisosTest extends TestCase
                 "El rol {$rol} no debe gestionar usuarios.",
             );
             $this->assertFalse(
-                Role::findByName($rol)->hasPermissionTo('tipos_evento.gestionar'),
-                "El rol {$rol} no debe gestionar tipos de evento.",
+                Role::findByName($rol)->hasPermissionTo('tipos_novedad.gestionar'),
+                "El rol {$rol} no debe gestionar tipos de novedad.",
             );
         }
     }

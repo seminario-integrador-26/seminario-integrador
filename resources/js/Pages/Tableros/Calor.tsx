@@ -23,7 +23,7 @@ interface PuntoDensidad {
 interface TipoCalor {
     id: number;
     nombre: string;
-    /** Código del GrupoEvento. */
+    /** Código del GrupoNovedad. */
     categoria: string;
 }
 
@@ -84,11 +84,11 @@ export default function Calor({ filtros, densidad, primeraFecha, tipos, categori
     // Drill-down: PM de la zona → consulta de novedades (con el tipo si hay uno solo).
     const verPunto = (p: PuntoDensidad) =>
         router.visit(
-            route('eventos.index', {
+            route('novedades.index', {
                 punto_monitoreo_id: p.id,
                 desde: filtros.desde,
                 hasta: filtros.hasta,
-                ...(aplicados.length === 1 && { tipo_evento_id: aplicados[0] }),
+                ...(aplicados.length === 1 && { tipo_novedad_id: aplicados[0] }),
                 origen: 'tableros',
             }),
         );

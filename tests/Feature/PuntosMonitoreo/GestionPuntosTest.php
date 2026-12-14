@@ -4,7 +4,7 @@ namespace Tests\Feature\PuntosMonitoreo;
 
 use App\Models\AuditoriaAcceso;
 use App\Models\Barrio;
-use App\Models\Evento;
+use App\Models\Novedad;
 use App\Models\PuntoMonitoreo;
 use App\Models\TipoPuntoMonitoreo;
 use App\Models\User;
@@ -91,7 +91,7 @@ class GestionPuntosTest extends TestCase
             'codigo' => 'PM-M-100', 'tipo_punto_monitoreo_id' => $this->tipo('municipal'), 'descripcion' => 'Cámara domo',
         ]);
         $this->assertSame('Centro', PuntoMonitoreo::where('codigo', 'PM-M-100')->sole()->barrio->nombre);
-        $this->assertDatabaseHas('auditoria_accesos', ['evento' => AuditoriaAcceso::EVENTO_PM_ALTA, 'user_id' => $this->admin->id]);
+        $this->assertDatabaseHas('auditoria_accesos', ['accion' => AuditoriaAcceso::ACCION_PM_ALTA, 'user_id' => $this->admin->id]);
     }
 
     public function test_rechaza_coordenadas_fuera_de_villa_maria_y_codigos_repetidos(): void
@@ -123,19 +123,19 @@ class GestionPuntosTest extends TestCase
             ->assertRedirect(route('puntos.index'));
 
         $this->assertEqualsWithDelta(-32.41, $punto->fresh()->latitud, 0.00001);
-        $this->assertDatabaseHas('auditoria_accesos', ['evento' => AuditoriaAcceso::EVENTO_PM_MOD]);
+        $this->assertDatabaseHas('auditoria_accesos', ['accion' => AuditoriaAcceso::ACCION_PM_MOD]);
     }
 
-    public function test_no_elimina_un_pm_con_eventos(): void
+    public function test_no_elimina_un_pm_con_novedades(): void
     {
-        $conEventos = PuntoMonitoreo::factory()->create();
-        Evento::factory()->create(['punto_monitoreo_id' => $conEventos->id]);
+        $conNovedades = PuntoMonitoreo::factory()->create();
+        Novedad::factory()->create(['punto_monitoreo_id' => $conNovedades->id]);
         $libre = PuntoMonitoreo::factory()->create();
 
         $this->actingAs($this->admin)
-            ->delete(route('puntos.destroy', $conEventos))
+            ->delete(route('puntos.destroy', $conNovedades))
             ->assertSessionHas('error');
-        $this->assertModelExists($conEventos);
+        $this->assertModelExists($conNovedades);
 
         $this->actingAs($this->admin)
             ->delete(route('puntos.destroy', $libre))
@@ -174,7 +174,7 @@ class GestionPuntosTest extends TestCase
         $this->assertDatabaseHas('puntos_monitoreo', ['codigo' => 'PM-P-002', 'nombre' => 'Pasaje Ñandubay', 'latitud' => null, 'tipo_punto_monitoreo_id' => $this->tipo('provincial')]);
         // El barrio se crea una sola vez y se comparte.
         $this->assertSame(1, Barrio::where('nombre', 'Centro')->count());
-        $this->assertDatabaseHas('auditoria_accesos', ['evento' => AuditoriaAcceso::EVENTO_PM_IMPORT]);
+        $this->assertDatabaseHas('auditoria_accesos', ['accion' => AuditoriaAcceso::ACCION_PM_IMPORT]);
     }
 
     /**

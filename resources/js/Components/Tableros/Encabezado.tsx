@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 
 /** Pestañas de los tableros; cada una solo si el usuario tiene el permiso. */
 const PESTANAS = [
-    { ruta: 'tableros.operativo', etiqueta: 'Control operativo', permiso: 'eventos.consultar' },
+    { ruta: 'tableros.operativo', etiqueta: 'Control operativo', permiso: 'novedades.consultar' },
     { ruta: 'tableros.estrategico', etiqueta: 'Análisis estratégico', permiso: 'dashboards.ver' },
     { ruta: 'tableros.calor', etiqueta: 'Mapa de calor', permiso: 'dashboards.ver' },
 ] as const;

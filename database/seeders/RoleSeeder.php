@@ -8,10 +8,10 @@ use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Roles del sistema (spatie/laravel-permission). SÓLO estos tres:
- *   - Supervisor:    registra eventos (incluida la apertura y el cierre de turno), fe de errata y ampliaciones.
- *   - Administrativo: SOLO visualización — consulta eventos, estadísticas,
+ *   - Supervisor:    registra novedades (incluida la apertura y el cierre de turno), fe de errata y ampliaciones.
+ *   - Administrativo: SOLO visualización — consulta novedades, estadísticas,
  *                     dashboards y exporta (.xlsx/PDF). No gestiona usuarios ni tipos.
- *   - Administrador de sistema:    todo lo del Administrativo + gestiona usuarios y tipos de evento.
+ *   - Administrador de sistema:    todo lo del Administrativo + gestiona usuarios y tipos de novedad.
  *
  * No agregar otros roles (ver CLAUDE.md).
  */

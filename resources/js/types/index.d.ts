@@ -24,8 +24,8 @@ export interface SharedProps {
     flash: {
         success: string | null;
         error: string | null;
-        /** US-003: id del evento recién registrado. */
-        eventoRegistrado: number | null;
+        /** US-003: id de la novedad recién registrado. */
+        novedadRegistrada: number | null;
         /** US-024: "Fila N: motivo" de una importación de PMs rechazada. */
         erroresImportacion: string[] | null;
     };
@@ -50,14 +50,14 @@ export interface PuntoMapa {
 /** PM con coordenadas: el único que se puede dibujar en un mapa. */
 export type PuntoConCoordenadas = PuntoMapa & { latitud: number; longitud: number };
 
-/** Novedad del feed del Panel (DashboardService::eventosRecientes). */
-export interface EventoPanel {
+/** Novedad del feed del Panel (DashboardService::novedadesRecientes). */
+export interface NovedadPanel {
     id: number;
     /** AT-<año>-<id con 4 dígitos> */
     codigo: string;
     /** Constancia Errata o Ampliación: admite fe de errata, no ampliación. */
     constancia: boolean;
-    /** Nombre del GrupoEvento. */
+    /** Nombre del GrupoNovedad. */
     categoria: string;
     es_cuantificable: boolean;
     tipo: string;
@@ -75,7 +75,7 @@ export interface EventoPanel {
     en_turno: boolean;
 }
 
-/** codigo => nombre (GrupoEvento::opciones, TipoPuntoMonitoreo::opciones). */
+/** codigo => nombre (GrupoNovedad::opciones, TipoPuntoMonitoreo::opciones). */
 export type Opciones = Record<string, string>;
 
 /** Tipo de PM tal como lo lista PuntoMonitoreoController::catalogos. */
@@ -91,11 +91,11 @@ export interface ItemCatalogo {
     nombre: string;
 }
 
-/** Tipo de evento para selectores (EventoService::tiposEvento). */
-export interface TipoEventoOpcion {
+/** Tipo de novedad para selectores (NovedadService::tiposNovedad). */
+export interface TipoNovedadOpcion {
     id: number;
     nombre: string;
-    /** Código del GrupoEvento (clave de `categorias`). */
+    /** Código del GrupoNovedad (clave de `categorias`). */
     categoria: string;
     requiere_ubicacion: boolean;
     /** Apertura / Cierre de turno: sin PM. */
@@ -104,7 +104,7 @@ export interface TipoEventoOpcion {
 
 export type EstadoNotificacion = 'pendiente' | 'enviada' | 'fallida';
 
-/** Envío a un grupo (EventoController::notificaciones). */
+/** Envío a un grupo (NovedadController::notificaciones). */
 export interface Notificacion {
     id: number;
     grupo: string | null;

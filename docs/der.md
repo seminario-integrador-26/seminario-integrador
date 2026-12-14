@@ -1,52 +1,54 @@
 # DER — Diagrama Entidad-Relación
 
-Esquema PostgreSQL actual (migraciones hasta `2026_11_11_000001_create_ampliaciones_table`).
-Se omiten las tablas de infraestructura de Laravel (`cache`, `jobs`, `sessions`,
+Esquema PostgreSQL actual (migraciones hasta
+`2026_12_13_000002_renombrar_evento_a_novedad`). Se omiten las tablas
+de infraestructura de Laravel (`cache`, `jobs`, `sessions`,
 `password_reset_tokens`, `failed_jobs`) y las de permisos finos de spatie
 (`permissions`, `role_has_permissions`, `model_has_permissions`).
 
 ![DER](der.png)
 
-Imagen generada con `npx @mermaid-js/mermaid-cli -i docs/der.md -o docs/der.svg`
-(también `der.svg`). Fuente editable:
+Imagen generada desde el bloque de abajo (copiado a `der.mmd`) con
+`npx @mermaid-js/mermaid-cli -i der.mmd -o docs/der.svg` y
+`... -o docs/der.png -s 2 -b white` (en Ubuntu reciente hace falta
+`-p` con un config de puppeteer `{"args":["--no-sandbox"]}`). Fuente editable:
 
 ```mermaid
 erDiagram
-    users ||--o{ eventos : "registra"
-    users ||--o{ erratas : "redacta"
-    users ||--o{ ampliaciones : "redacta"
+    users ||--o{ novedades : "registra"
     users |o--o{ auditoria_accesos : "genera"
     users ||--o{ model_has_roles : "tiene"
     roles ||--o{ model_has_roles : "asignado en"
     users ||--o{ personal_access_tokens : "posee (API)"
 
-    grupos_evento ||--o{ tipos_evento : "agrupa"
-    tipos_evento ||--o{ eventos : "clasifica"
-    tipos_evento ||--o{ grupo_interesado_tipo_evento : ""
-    grupos_interesados ||--o{ grupo_interesado_tipo_evento : "se suscribe"
+    grupos_novedad ||--o{ tipos_novedad : "agrupa"
+    tipos_novedad ||--o{ novedades : "clasifica"
+    tipos_novedad ||--o{ grupo_interesado_tipo_novedad : "notifica a"
+    grupos_interesados ||--o{ grupo_interesado_tipo_novedad : "se suscribe"
     grupos_interesados ||--o{ contactos : "contiene"
     grupos_interesados ||--o{ notificaciones : "recibe"
 
     tipos_punto_monitoreo ||--o{ puntos_monitoreo : "tipifica"
     barrios |o--o{ puntos_monitoreo : "ubica"
     cuadrantes |o--o{ puntos_monitoreo : "ubica"
-    puntos_monitoreo |o--o{ eventos : "localiza"
-    barrios |o--o{ eventos : "localiza (sin PM)"
+    puntos_monitoreo |o--o{ novedades : "localiza"
+    barrios |o--o{ novedades : "localiza (sin PM)"
 
-    eventos ||--o{ erratas : "corregido por"
-    eventos ||--o{ ampliaciones : "ampliado por"
-    eventos ||--o{ notificaciones : "dispara"
+    novedades |o--o{ novedades : "errata / ampliación de"
+    novedades ||--o{ notificaciones : "dispara"
 
     users {
         bigint id PK
         string name
         string username UK
         string email UK
-        timestamp email_verified_at
+        timestamp email_verified_at "nullable"
         string password
-        smallint intentos_fallidos
-        timestamp bloqueado_hasta
-        timestamps timestamps
+        string remember_token "nullable"
+        smallint intentos_fallidos "default 0"
+        timestamp bloqueado_hasta "nullable"
+        timestamp created_at
+        timestamp updated_at
     }
     roles {
         bigint id PK
@@ -62,33 +64,34 @@ erDiagram
         bigint id PK
         string tokenable_type
         bigint tokenable_id FK
-        string name
+        text name
         string token UK
-        text abilities
-        timestamp expires_at
+        text abilities "nullable"
+        timestamp last_used_at "nullable"
+        timestamp expires_at "nullable"
     }
     auditoria_accesos {
         bigint id PK
         bigint user_id FK "nullable"
         string email
-        string rol
-        string evento
-        string descripcion
-        string ip_address
-        text user_agent
-        timestamp created_at
+        string rol "nullable"
+        string accion
+        string descripcion "nullable"
+        string ip_address "nullable"
+        text user_agent "nullable"
+        timestamp created_at "inmutable"
     }
-    grupos_evento {
+    grupos_novedad {
         bigint id PK
         string codigo UK
         string nombre UK "Policía | Guardia Local | Internos"
-        text descripcion
+        text descripcion "nullable"
     }
-    tipos_evento {
+    tipos_novedad {
         bigint id PK
-        bigint grupo_evento_id FK "UK(grupo, nombre)"
+        bigint grupo_novedad_id FK "UK(grupo_novedad_id, nombre)"
         string nombre
-        text descripcion
+        text descripcion "nullable"
         boolean requiere_ubicacion
         boolean es_cuantificable
         boolean notifica
@@ -97,7 +100,8 @@ erDiagram
         bigint id PK
         string codigo UK
         string nombre UK
-        text descripcion
+        text descripcion "nullable"
+        boolean activo "false = fuera de alcance"
     }
     barrios {
         bigint id PK
@@ -114,46 +118,33 @@ erDiagram
         bigint tipo_punto_monitoreo_id FK
         bigint barrio_id FK "nullable"
         bigint cuadrante_id FK "nullable"
-        string descripcion
-        decimal latitud
-        decimal longitud
+        string descripcion "nullable"
+        decimal latitud "nullable"
+        decimal longitud "nullable"
     }
-    eventos {
+    novedades {
         bigint id PK
-        bigint tipo_evento_id FK
+        bigint tipo_novedad_id FK
         bigint punto_monitoreo_id FK "nullable"
         bigint barrio_id FK "nullable (sin PM)"
-        string direccion
+        string direccion "nullable"
         string franja "solo Apertura"
-        tinyint grupo_guardia "solo Apertura (1-4)"
+        smallint grupo_guardia "solo Apertura (1-4)"
         bigint usuario_id FK
+        bigint novedad_referida_id FK "solo Errata / Ampliación"
         timestamp fecha_hora
-        time timestamp_video
-        text descripcion
+        time timestamp_video "legado, ya no se carga"
+        text descripcion "Errata: motivo · Ampliación: detalle"
+        string campo_corregido "solo erratas legadas"
+        text valor_anterior "solo erratas legadas"
+        text valor_nuevo "solo erratas legadas"
         timestamp created_at "inmutable"
-    }
-    erratas {
-        bigint id PK
-        bigint evento_id FK
-        bigint usuario_id FK
-        string campo_corregido "nullable (legado)"
-        text valor_anterior "legado"
-        text valor_nuevo "legado"
-        text motivo
-        timestamp created_at
-    }
-    ampliaciones {
-        bigint id PK
-        bigint evento_id FK
-        bigint usuario_id FK
-        text detalle
-        timestamp created_at
     }
     grupos_interesados {
         bigint id PK
         string nombre UK
-        string identificador_whatsapp
-        string telegram_chat_id
+        string identificador_whatsapp "nullable"
+        string telegram_chat_id "nullable"
     }
     contactos {
         bigint id PK
@@ -161,20 +152,20 @@ erDiagram
         string nombre
         string numero_whatsapp
     }
-    grupo_interesado_tipo_evento {
+    grupo_interesado_tipo_novedad {
         bigint grupo_interesado_id PK,FK
-        bigint tipo_evento_id PK,FK
+        bigint tipo_novedad_id PK,FK
     }
     notificaciones {
         bigint id PK
-        bigint evento_id FK
+        bigint novedad_id FK
         bigint grupo_interesado_id FK
         string canal "telegram | whatsapp"
         text mensaje
-        string estado
+        string estado "pendiente | enviada | fallida"
         smallint intentos
-        text error
-        timestamp enviada_at
+        text error "nullable"
+        timestamp enviada_at "nullable"
     }
     parametros {
         string clave PK
@@ -182,17 +173,31 @@ erDiagram
     }
 ```
 
+Salvo `novedades` y `auditoria_accesos` (solo `created_at`) y las tablas de spatie y la pivote, todas las tablas tienen
+`created_at` / `updated_at`; se omiten en el diagrama para que se lea mejor.
+
 ## Notas
 
-- **Sin tabla de turnos.** El turno es un par de eventos internos (Apertura /
+- **Sin tabla de turnos.** El turno es un par de novedades internas (Apertura /
   Cierre de turno, grupo Internos); `franja` y `grupo_guardia` solo se cargan en
   la Apertura.
-- **Inmutabilidad.** `eventos`, `erratas` y `ampliaciones` solo tienen
-  `created_at`. Cada errata/ampliación genera además una constancia (evento
-  interno Errata / Ampliación) en `eventos`.
-- **Vista `eventos_vigentes`.** Misma forma que `eventos` con las correcciones de
-  erratas legadas (campo/valor) aplicadas; la leen estadísticas, mapa,
-  exportaciones y API.
+- **Fe de errata y ampliación = novedades (2026-12-13).** No tienen tabla
+  propia: son filas de `novedades` de tipo interno Errata / Ampliación cuyo
+  `novedad_referida_id` apunta a la novedad que corrigen o amplían (relación
+  recursiva). El motivo o el detalle van en `descripcion` ("Errata sobre
+  AT-2026-0012: …"). Una errata también puede referir a otra errata o a una
+  ampliación.
+- **Erratas legadas.** Las anteriores a 2026-10-23 corregían un campo:
+  `campo_corregido`, `valor_anterior` y `valor_nuevo` (vacíos en el resto).
+- **Inmutabilidad.** `novedades` solo tiene `created_at`; el modelo bloquea
+  update y delete.
+- **Vista `novedades_vigentes`.** Misma forma que `novedades` con las correcciones de
+  las erratas legadas (campo/valor, la última de cada campo) aplicadas; la
+  leen estadísticas, mapa, exportaciones y API.
 - **Ubicación.** Con PM el barrio sale de `puntos_monitoreo.barrio_id`; sin PM
-  se usa `eventos.barrio_id` + `direccion`.
-- `parametros` es una tabla clave/valor de configuración, sin relaciones.
+  se usan `novedades.barrio_id` + `direccion`.
+- **Alarmas comunitarias (2026-12-09).** Su tipo de PM tiene `activo = false`:
+  sus PMs se ocultan en toda la app (global scope `tipo_activo` en
+  `PuntoMonitoreo`), pero los datos se conservan.
+- `parametros` es una tabla clave/valor de configuración, sin relaciones
+  (expiración de sesión, intentos de login, bloqueo, `panel_dias`, etc.).

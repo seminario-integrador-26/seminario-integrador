@@ -43,14 +43,14 @@ Side-effects (notificaciones, PDF/XLSX pesados) **no** se hacen dentro del
 request:
 
 ```
-Service persiste un Evento
-  → dispara Event de dominio (EventoRegistrado)      [OBSERVER]
+Service persiste un Novedad
+  → dispara Event de dominio (NovedadRegistrada)      [OBSERVER]
       → Listener en cola (NotificarInteresadosListener)
           → despacha Job (EnviarNotificacionWhatsapp)  [Queue: database]
               → usa NotificadorInterface → WhatsappNotificador
 ```
 
-Así, si WhatsApp falla o está lento, **el evento igual quedó guardado** y el
+Así, si WhatsApp falla o está lento, **la novedad igual quedó guardada** y el
 usuario recibió respuesta rápido.
 
 ## 3. Qué hace cada carpeta y con quién habla
@@ -62,7 +62,7 @@ usuario recibió respuesta rápido.
   `if` de reglas del dominio. Si un método crece, la lógica va a un Service.
 - **Habla con:** Services. **No** con Models directamente (salvo route-model
   binding para recibir el registro), **no** con otros Controllers.
-- **Ojo:** no hay `edit`/`update`/`destroy` de eventos → los eventos son
+- **Ojo:** no hay `edit`/`update`/`destroy` de novedades → las novedades son
   inmutables (se corrigen con Errata).
 
 ### `app/Http/Controllers/Api/V1/`
@@ -74,8 +74,8 @@ usuario recibió respuesta rápido.
 ### `app/Services/`
 - **Rol:** el **cerebro**. Toda la lógica de negocio. Un Service = una
   responsabilidad (**Single Responsibility**):
-  - `EventoService` — registrar / consultar eventos.
-  - `ErrataService` — corregir eventos (fe de errata).
+  - `NovedadService` — registrar / consultar novedades.
+  - `ErrataService` — corregir novedades (fe de errata).
   - `EstadisticaService` — calcular agregados.
   - `ExportacionService` — coordinar exportaciones (delega en `ExportadorFactory`).
 - **Habla con:** Models, Contracts (interfaces), Factories, y dispara Events.
@@ -107,10 +107,10 @@ usuario recibió respuesta rápido.
 
 ### `app/Events/` y `app/Listeners/`
 - **Patrón Observer** vía el sistema de Events de Laravel.
-- `Events/` = hechos de dominio que ya ocurrieron (`EventoRegistrado`).
+- `Events/` = hechos de dominio que ya ocurrieron (`NovedadRegistrada`).
 - `Listeners/` = reacciones (`NotificarInteresadosListener`, en cola).
-- El que dispara el evento **no sabe** quién escucha → desacople total.
-- El mapeo evento → listener se registra en `Providers/EventServiceProvider`.
+- El que dispara la novedad **no sabe** quién escucha → desacople total.
+- El mapeo novedad → listener se registra en `Providers/EventServiceProvider`.
 
 ### `app/Jobs/`
 - Trabajo pesado o con dependencia externa que corre **en cola**
@@ -135,7 +135,7 @@ usuario recibió respuesta rápido.
 - `api.php` — API pública versionada `/api/v1`, solo lectura.
 
 ### `resources/js/` (frontend React + Inertia)
-- `Pages/` — una carpeta por módulo (`Eventos/`, `Errata/`, `Dashboard/`,
+- `Pages/` — una carpeta por módulo (`Novedades/`, `Errata/`, `Dashboard/`,
   `Reportes/`). Cada página es el destino de un `Inertia::render('Modulo/Pagina')`.
   **Convención:** el nombre pasado en el Controller = ruta dentro de `Pages/`.
 - `Components/` — componentes reutilizables entre páginas (tablas, el mapa
@@ -162,7 +162,7 @@ usuario recibió respuesta rápido.
 - ❌ Service o Controller instanciando una clase concreta de Notificador/Exportador
   a mano (pedila por interfaz o Factory)
 - ❌ Lógica de negocio dentro de un Model, una Route o un componente React
-- ❌ Editar un Evento (usar Errata) o crear roles fuera de Supervisor/Administrativo/Administrador de sistema
+- ❌ Editar un Novedad (usar Errata) o crear roles fuera de Supervisor/Administrativo/Administrador de sistema
 
 ## 5. Por qué esta separación
 
@@ -170,7 +170,7 @@ usuario recibió respuesta rápido.
   sin tocar WhatsApp ni generar archivos reales.
 - **Extensible sin romper:** formatos y canales nuevos = clases nuevas
   (Open/Closed + Strategy), no ediciones riesgosas.
-- **Desacoplado:** el registro de un evento no se cae si un side-effect falla
+- **Desacoplado:** el registro de una novedad no se cae si un side-effect falla
   (Observer + Queue).
 - **Predecible para un equipo:** cada tipo de código tiene un único lugar
   correcto, así cualquier dev sabe dónde buscar y dónde escribir.

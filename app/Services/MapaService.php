@@ -2,16 +2,16 @@
 
 namespace App\Services;
 
-use App\Models\Evento;
+use App\Models\Novedad;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * US-016 / US-017: datos del mapa de eventos y del mapa de calor.
+ * US-016 / US-017: datos del mapa de novedades y del mapa de calor.
  *
- * Se agrega por Punto de Monitoreo (los eventos se ubican en la posición de su
- * PM). Quedan afuera los eventos sin ubicación, los de PMs todavía sin
+ * Se agrega por Punto de Monitoreo (las novedades se ubican en la posición de su
+ * PM). Quedan afuera las novedades sin ubicación, los de PMs todavía sin
  * coordenadas (no hay dónde dibujarlos) y los tipos no cuantificables
  * (Informativos, RN4), igual que en las estadísticas.
  */
@@ -26,7 +26,7 @@ class MapaService
      * Máximo de marcadores individuales (US-016): más que esto vuelve lento
      * el navegador; el mapa de calor y los PMs siguen contando todo.
      */
-    public const MAX_EVENTOS = 2000;
+    public const MAX_NOVEDADES = 2000;
 
     /**
      * @param  array<string, mixed>  $filtros
@@ -46,16 +46,16 @@ class MapaService
      */
     public function primeraFecha(): string
     {
-        $primera = Evento::vigentes()
-            ->join('tipos_evento', 'tipos_evento.id', '=', 'eventos.tipo_evento_id')
-            ->where('tipos_evento.es_cuantificable', true)
-            ->min('eventos.fecha_hora');
+        $primera = Novedad::vigentes()
+            ->join('tipos_novedad', 'tipos_novedad.id', '=', 'novedades.tipo_novedad_id')
+            ->where('tipos_novedad.es_cuantificable', true)
+            ->min('novedades.fecha_hora');
 
         return $primera ? Carbon::parse($primera)->toDateString() : now()->toDateString();
     }
 
     /**
-     * Cantidad de eventos por PM en el período, con sus coordenadas.
+     * Cantidad de novedades por PM en el período, con sus coordenadas.
      *
      * @param  array<string, mixed>  $filtros
      * @return array{puntos: list<array<string, mixed>>, total: int, sin_ubicacion: int, sin_coordenadas: int}
@@ -66,7 +66,7 @@ class MapaService
         $base = fn () => $this->cuantificables($filtros, $periodo);
 
         $conPunto = fn () => $base()
-            ->join('puntos_monitoreo', 'puntos_monitoreo.id', '=', 'eventos.punto_monitoreo_id');
+            ->join('puntos_monitoreo', 'puntos_monitoreo.id', '=', 'novedades.punto_monitoreo_id');
 
         $puntos = $conPunto()
             ->join('tipos_punto_monitoreo', 'tipos_punto_monitoreo.id', '=', 'puntos_monitoreo.tipo_punto_monitoreo_id')
@@ -106,8 +106,8 @@ class MapaService
         return [
             'puntos' => $puntos,
             'total' => array_sum(array_column($puntos, 'cantidad')),
-            'sin_ubicacion' => $base()->whereNull('eventos.punto_monitoreo_id')->count(),
-            // Eventos con PM, pero de un PM que todavía no tiene coordenadas.
+            'sin_ubicacion' => $base()->whereNull('novedades.punto_monitoreo_id')->count(),
+            // Novedades con PM, pero de un PM que todavía no tiene coordenadas.
             'sin_coordenadas' => $conPunto()
                 ->where(fn (Builder $q) => $q
                     ->whereNull('puntos_monitoreo.latitud')
@@ -117,33 +117,33 @@ class MapaService
     }
 
     /**
-     * US-016: un marcador por evento, en la posición de su PM, del más
-     * reciente al más antiguo (hasta MAX_EVENTOS).
+     * US-016: un marcador por novedad, en la posición de su PM, del más
+     * reciente al más antiguo (hasta MAX_NOVEDADES).
      *
      * @param  array<string, mixed>  $filtros
      * @return array{items: list<array<string, mixed>>, total: int, limite: int}
      */
-    public function eventos(array $filtros): array
+    public function novedades(array $filtros): array
     {
         $periodo = $this->periodo($filtros);
         $consulta = fn () => $this->cuantificables($filtros, $periodo)
-            ->join('puntos_monitoreo', 'puntos_monitoreo.id', '=', 'eventos.punto_monitoreo_id')
+            ->join('puntos_monitoreo', 'puntos_monitoreo.id', '=', 'novedades.punto_monitoreo_id')
             ->join('tipos_punto_monitoreo', 'tipos_punto_monitoreo.id', '=', 'puntos_monitoreo.tipo_punto_monitoreo_id')
             ->where('tipos_punto_monitoreo.activo', true)
             ->whereNotNull('puntos_monitoreo.latitud')
             ->whereNotNull('puntos_monitoreo.longitud');
 
         $items = $consulta()
-            ->orderByDesc('eventos.fecha_hora')
-            ->orderByDesc('eventos.id')
-            ->limit(self::MAX_EVENTOS)
+            ->orderByDesc('novedades.fecha_hora')
+            ->orderByDesc('novedades.id')
+            ->limit(self::MAX_NOVEDADES)
             ->get([
-                'eventos.id',
-                'eventos.fecha_hora',
-                'eventos.descripcion',
-                'tipos_evento.nombre as tipo',
-                'grupos_evento.codigo as categoria',
-                'grupos_evento.nombre as categoria_nombre',
+                'novedades.id',
+                'novedades.fecha_hora',
+                'novedades.descripcion',
+                'tipos_novedad.nombre as tipo',
+                'grupos_novedad.codigo as categoria',
+                'grupos_novedad.nombre as categoria_nombre',
                 'puntos_monitoreo.id as punto_id',
                 'puntos_monitoreo.codigo as punto_codigo',
                 'puntos_monitoreo.nombre as punto_nombre',
@@ -159,7 +159,7 @@ class MapaService
                     'fecha' => $fechaHora->format('d/m/Y'),
                     'hora' => $fechaHora->format('H:i'),
                     'tipo' => $e->tipo,
-                    // Código del GrupoEvento: elige el color del marcador.
+                    // Código del GrupoNovedad: elige el color del marcador.
                     'categoria' => $e->categoria,
                     'categoria_nombre' => $e->categoria_nombre,
                     'descripcion' => $e->descripcion,
@@ -175,27 +175,27 @@ class MapaService
 
         return [
             'items' => $items,
-            'total' => count($items) < self::MAX_EVENTOS ? count($items) : $consulta()->count(),
-            'limite' => self::MAX_EVENTOS,
+            'total' => count($items) < self::MAX_NOVEDADES ? count($items) : $consulta()->count(),
+            'limite' => self::MAX_NOVEDADES,
         ];
     }
 
     /**
      * @param  array<string, mixed>  $filtros
      * @param  array{desde: string, hasta: string}  $periodo
-     * @return Builder<Evento>
+     * @return Builder<Novedad>
      */
     private function cuantificables(array $filtros, array $periodo): Builder
     {
-        return Evento::vigentes()
-            ->join('tipos_evento', 'tipos_evento.id', '=', 'eventos.tipo_evento_id')
-            ->join('grupos_evento', 'grupos_evento.id', '=', 'tipos_evento.grupo_evento_id')
-            ->where('tipos_evento.es_cuantificable', true)
-            ->where('eventos.fecha_hora', '>=', Carbon::parse($periodo['desde'])->startOfDay())
-            ->where('eventos.fecha_hora', '<', Carbon::parse($periodo['hasta'])->addDay()->startOfDay())
-            ->when($filtros['categorias'] ?? null, fn (Builder $q, array $c) => $q->whereIn('grupos_evento.codigo', $c))
-            ->when($filtros['tipo_evento_id'] ?? null, fn (Builder $q, $id) => $q->where('eventos.tipo_evento_id', (int) $id))
+        return Novedad::vigentes()
+            ->join('tipos_novedad', 'tipos_novedad.id', '=', 'novedades.tipo_novedad_id')
+            ->join('grupos_novedad', 'grupos_novedad.id', '=', 'tipos_novedad.grupo_novedad_id')
+            ->where('tipos_novedad.es_cuantificable', true)
+            ->where('novedades.fecha_hora', '>=', Carbon::parse($periodo['desde'])->startOfDay())
+            ->where('novedades.fecha_hora', '<', Carbon::parse($periodo['hasta'])->addDay()->startOfDay())
+            ->when($filtros['categorias'] ?? null, fn (Builder $q, array $c) => $q->whereIn('grupos_novedad.codigo', $c))
+            ->when($filtros['tipo_novedad_id'] ?? null, fn (Builder $q, $id) => $q->where('novedades.tipo_novedad_id', (int) $id))
             // Tablero Mapa de calor: uno, varios o (vacío) todos los tipos.
-            ->when($filtros['tipos'] ?? null, fn (Builder $q, array $ids) => $q->whereIn('eventos.tipo_evento_id', array_map('intval', $ids)));
+            ->when($filtros['tipos'] ?? null, fn (Builder $q, array $ids) => $q->whereIn('novedades.tipo_novedad_id', array_map('intval', $ids)));
     }
 }

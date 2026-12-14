@@ -11,10 +11,10 @@ Video corto de lanzamiento/demo de Atalaya (Centro de Monitoreo Urbano, Villa Ma
 
 ## Source Material
 - Project root: repo `seminario-integrador`
-- Primary files read: tailwind.config.js, docs/diseno-atalaya.md, resources/js/Pages/Dashboard.jsx, Layouts/AuthenticatedLayout.jsx, Pages/Eventos/Create.jsx, Pages/Turnos/Index.jsx, Pages/Roles/Index.jsx, database/seeders/*
+- Primary files read: tailwind.config.js, docs/diseno-atalaya.md, resources/js/Pages/Dashboard.jsx, Layouts/AuthenticatedLayout.jsx, Pages/Novedades/Create.jsx, Pages/Turnos/Index.jsx, Pages/Roles/Index.jsx, database/seeders/*
 - Product name: ATALAYA · SOC v1.0
-- Key UI to recreate: panel táctico (telemetría + mapa + feed), formulario Registrar evento, turno abierto, roles
-- Verbatim copy: "Centro de Monitoreo Urbano · Villa María", "+ Situación geoespacial", "+ Feed de eventos registrados", "Registrar evento", "El evento no se puede editar una vez registrado."
+- Key UI to recreate: panel táctico (telemetría + mapa + feed), formulario Registrar novedad, turno abierto, roles
+- Verbatim copy: "Centro de Monitoreo Urbano · Villa María", "+ Situación geoespacial", "+ Feed de novedades registradas", "Registrar novedad", "La novedad no se puede editar una vez registrado."
 
 ## Creative Direction
 - Tone preset: polished — consola de sala de control 24/7

@@ -9,7 +9,7 @@ import type { Opciones } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 
-/** Tipo de evento con el código de su GrupoEvento (GrupoInteresadoController::tipos). */
+/** Tipo de novedad con el código de su GrupoNovedad (GrupoInteresadoController::tipos). */
 interface TipoDestino {
     id: number;
     nombre: string;
@@ -29,7 +29,7 @@ interface GrupoEditable {
     identificador_whatsapp: string | null;
     telegram_chat_id: string | null;
     contactos: Contacto[];
-    tipos_evento: number[];
+    tipos_novedad: number[];
 }
 
 type FormGrupo = {
@@ -37,7 +37,7 @@ type FormGrupo = {
     telegram_chat_id: string;
     identificador_whatsapp: string;
     contactos: Contacto[];
-    tipos_evento: number[];
+    tipos_novedad: number[];
 };
 
 function Seccion({ titulo, acciones, children }: { titulo: ReactNode; acciones?: ReactNode; children: ReactNode }) {
@@ -54,7 +54,7 @@ function Seccion({ titulo, acciones, children }: { titulo: ReactNode; acciones?:
 
 /**
  * US-028: alta / edición de un grupo destinatario (Telegram y/o WhatsApp), sus contactos y los tipos
- * de evento que recibe.
+ * de novedad que recibe.
  */
 export default function Form({
     grupo,
@@ -73,7 +73,7 @@ export default function Form({
         telegram_chat_id: grupo?.telegram_chat_id ?? '',
         identificador_whatsapp: grupo?.identificador_whatsapp ?? '',
         contactos: grupo?.contactos ?? [],
-        tipos_evento: grupo?.tipos_evento ?? tiposPorDefecto,
+        tipos_novedad: grupo?.tipos_novedad ?? tiposPorDefecto,
     });
 
     // Errores por contacto (contactos.N.campo): claves que el form no declara.
@@ -88,19 +88,19 @@ export default function Form({
         setData('contactos', data.contactos.map((c, j) => (j === i ? { ...c, [campo]: valor } : c)));
 
     const alternarTipo = (id: number) =>
-        setData('tipos_evento', data.tipos_evento.includes(id) ? data.tipos_evento.filter((t) => t !== id) : [...data.tipos_evento, id]);
+        setData('tipos_novedad', data.tipos_novedad.includes(id) ? data.tipos_novedad.filter((t) => t !== id) : [...data.tipos_novedad, id]);
 
     // Marca todos los ids dados si falta alguno; si ya están todos, los quita.
     const alternarVarios = (ids: number[]) => {
-        const todos = ids.every((id) => data.tipos_evento.includes(id));
+        const todos = ids.every((id) => data.tipos_novedad.includes(id));
         setData(
-            'tipos_evento',
-            todos ? data.tipos_evento.filter((t) => !ids.includes(t)) : [...new Set([...data.tipos_evento, ...ids])],
+            'tipos_novedad',
+            todos ? data.tipos_novedad.filter((t) => !ids.includes(t)) : [...new Set([...data.tipos_novedad, ...ids])],
         );
     };
 
     const todosLosTipos = tipos.map((t) => t.id);
-    const todosMarcados = todosLosTipos.length > 0 && todosLosTipos.every((id) => data.tipos_evento.includes(id));
+    const todosMarcados = todosLosTipos.length > 0 && todosLosTipos.every((id) => data.tipos_novedad.includes(id));
 
     const titulo = grupo ? `Editar grupo ${grupo.nombre}` : 'Nuevo grupo';
 
@@ -211,7 +211,7 @@ export default function Form({
 
                     <div className="space-y-6">
                         <Seccion
-                            titulo={`Tipos de novedad que recibe (${data.tipos_evento.length}/${tipos.length})`}
+                            titulo={`Tipos de novedad que recibe (${data.tipos_novedad.length}/${tipos.length})`}
                             acciones={
                                 <button
                                     type="button"
@@ -225,7 +225,7 @@ export default function Form({
                             {Object.entries(categorias).map(([cat, etiqueta]) => {
                                 const delGrupo = tipos.filter((t) => t.categoria === cat);
                                 const ids = delGrupo.map((t) => t.id);
-                                const categoriaCompleta = ids.every((id) => data.tipos_evento.includes(id));
+                                const categoriaCompleta = ids.every((id) => data.tipos_novedad.includes(id));
 
                                 return delGrupo.length === 0 ? null : (
                                     <fieldset key={cat}>
@@ -247,7 +247,7 @@ export default function Form({
                                                 <label key={t.id} className="flex items-center gap-2 text-sm text-atalaya-text-muted">
                                                     <input
                                                         type="checkbox"
-                                                        checked={data.tipos_evento.includes(t.id)}
+                                                        checked={data.tipos_novedad.includes(t.id)}
                                                         onChange={() => alternarTipo(t.id)}
                                                         className="h-4 w-4 rounded-none border-atalaya-border bg-atalaya-canvas text-atalaya-cyan focus:ring-atalaya-cyan"
                                                     />
@@ -258,7 +258,7 @@ export default function Form({
                                     </fieldset>
                                 );
                             })}
-                            <InputError message={errors.tipos_evento} />
+                            <InputError message={errors.tipos_novedad} />
                         </Seccion>
 
                         <PrimaryButton disabled={processing}>{grupo ? 'Guardar cambios' : 'Crear grupo'}</PrimaryButton>

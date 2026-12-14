@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\Evento;
-use App\Models\GrupoEvento;
+use App\Models\GrupoNovedad;
+use App\Models\Novedad;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
  * Dashboards de análisis (US-015, US-018, US-019, US-020).
  *
  * Mismos criterios que las estadísticas (US-014): solo tipos cuantificables
- * (RN4); el ranking por ubicación excluye los eventos sin PM. Se lee una vez
+ * (RN4); el ranking por ubicación excluye las novedades sin PM. Se lee una vez
  * el período y se agrega en PHP, sin funciones de fecha propias de un motor.
  */
 class AnalisisService
@@ -57,14 +57,14 @@ class AnalisisService
         $categorias = $filtros['categorias'] ?? [];
         $granularidad = $filtros['granularidad'] ?? $this->granularidadSugerida($desde, $hasta);
 
-        $eventos = $this->cuantificables($categorias)
-            ->where('eventos.fecha_hora', '>=', $desde)
-            ->where('eventos.fecha_hora', '<=', $hasta)
-            ->leftJoin('puntos_monitoreo', 'puntos_monitoreo.id', '=', 'eventos.punto_monitoreo_id')
+        $novedades = $this->cuantificables($categorias)
+            ->where('novedades.fecha_hora', '>=', $desde)
+            ->where('novedades.fecha_hora', '<=', $hasta)
+            ->leftJoin('puntos_monitoreo', 'puntos_monitoreo.id', '=', 'novedades.punto_monitoreo_id')
             ->leftJoin('barrios', 'barrios.id', '=', 'puntos_monitoreo.barrio_id')
             ->get([
-                'eventos.fecha_hora',
-                'grupos_evento.codigo as categoria',
+                'novedades.fecha_hora',
+                'grupos_novedad.codigo as categoria',
                 'puntos_monitoreo.id as punto_id',
                 'puntos_monitoreo.codigo',
                 'puntos_monitoreo.nombre',
@@ -84,14 +84,14 @@ class AnalisisService
         return [
             'periodo' => ['desde' => $desde->toDateString(), 'hasta' => $hasta->toDateString()],
             'granularidad' => $granularidad,
-            'kpis' => $this->kpis($categorias, $eventos->count(), $eventos),
+            'kpis' => $this->kpis($categorias, $novedades->count(), $novedades),
             'ultimos_meses' => $this->ultimosMeses($categorias),
-            'tendencia' => $this->tendencia($eventos, $desde, $hasta, $granularidad),
+            'tendencia' => $this->tendencia($novedades, $desde, $hasta, $granularidad),
             'ranking' => [
-                'punto' => $this->ranking($eventos, 'punto'),
-                'barrio' => $this->ranking($eventos, 'barrio'),
+                'punto' => $this->ranking($novedades, 'punto'),
+                'barrio' => $this->ranking($novedades, 'barrio'),
             ],
-            'franja_horaria' => $this->franjaHoraria($eventos),
+            'franja_horaria' => $this->franjaHoraria($novedades),
             'actualizado' => now()->format('H:i:s'),
         ];
     }
@@ -102,11 +102,11 @@ class AnalisisService
      * año anterior hasta la misma fecha), más la distribución por categoría
      * del período elegido.
      */
-    private function kpis(array $categorias, int $totalPeriodo, $eventos): array
+    private function kpis(array $categorias, int $totalPeriodo, $novedades): array
     {
         $ahora = now();
         $contar = fn (Carbon $d, Carbon $h) => $this->cuantificables($categorias)
-            ->whereBetween('eventos.fecha_hora', [$d, $h])->count();
+            ->whereBetween('novedades.fecha_hora', [$d, $h])->count();
 
         $mes = $contar($ahora->copy()->startOfMonth(), $ahora);
         $mesAnterior = $contar(
@@ -116,7 +116,7 @@ class AnalisisService
         $anio = $contar($ahora->copy()->startOfYear(), $ahora);
         $anioAnterior = $contar($ahora->copy()->subYear()->startOfYear(), $ahora->copy()->subYear());
 
-        $porCategoria = $eventos->countBy('categoria');
+        $porCategoria = $novedades->countBy('categoria');
 
         return [
             'mes' => ['total' => $mes, 'anterior' => $mesAnterior, 'variacion' => $this->variacion($mes, $mesAnterior)],
@@ -135,19 +135,19 @@ class AnalisisService
     }
 
     /**
-     * US-015: eventos por categoría en los últimos 6 meses (incluye el actual).
+     * US-015: novedades por categoría en los últimos 6 meses (incluye el actual).
      */
     private function ultimosMeses(array $categorias): array
     {
         $inicio = now()->startOfMonth()->subMonths(5);
 
-        $eventos = $this->cuantificables($categorias)
-            ->where('eventos.fecha_hora', '>=', $inicio)
-            ->get(['eventos.fecha_hora', 'grupos_evento.codigo as categoria']);
+        $novedades = $this->cuantificables($categorias)
+            ->where('novedades.fecha_hora', '>=', $inicio)
+            ->get(['novedades.fecha_hora', 'grupos_novedad.codigo as categoria']);
 
-        return collect(range(0, 5))->map(function (int $i) use ($inicio, $eventos) {
+        return collect(range(0, 5))->map(function (int $i) use ($inicio, $novedades) {
             $mes = $inicio->copy()->addMonths($i);
-            $delMes = $eventos->filter(fn ($e) => Carbon::parse($e->fecha_hora)->isSameMonth($mes));
+            $delMes = $novedades->filter(fn ($e) => Carbon::parse($e->fecha_hora)->isSameMonth($mes));
 
             return [
                 'clave' => $mes->format('Y-m'),
@@ -163,7 +163,7 @@ class AnalisisService
     /**
      * US-018: evolución por día, semana o mes, total y por categoría.
      */
-    private function tendencia($eventos, Carbon $desde, Carbon $hasta, string $granularidad): array
+    private function tendencia($novedades, Carbon $desde, Carbon $hasta, string $granularidad): array
     {
         $tramos = [];
         $cursor = match ($granularidad) {
@@ -182,7 +182,7 @@ class AnalisisService
             // El drill-down respeta el período elegido aunque el tramo lo exceda.
             $tramoDesde = $cursor->copy()->max($desde);
             $tramoHasta = $fin->copy()->min($hasta);
-            $enTramo = $eventos->filter(fn ($e) => $e['fecha']->between($tramoDesde, $tramoHasta));
+            $enTramo = $novedades->filter(fn ($e) => $e['fecha']->between($tramoDesde, $tramoHasta));
 
             $tramos[] = [
                 'clave' => $cursor->format('Y-m-d'),
@@ -204,13 +204,13 @@ class AnalisisService
     }
 
     /**
-     * US-019: top 10 de PMs o de barrios. Excluye los eventos sin ubicación
+     * US-019: top 10 de PMs o de barrios. Excluye las novedades sin ubicación
      * (y, para barrios, los PMs sin barrio cargado).
      */
-    private function ranking($eventos, string $vista): array
+    private function ranking($novedades, string $vista): array
     {
         $porBarrio = $vista === 'barrio';
-        $conUbicacion = $eventos->whereNotNull('punto_id');
+        $conUbicacion = $novedades->whereNotNull('punto_id');
         $base = $porBarrio ? $conUbicacion->whereNotNull('barrio_id') : $conUbicacion;
         $total = $base->count();
 
@@ -233,10 +233,10 @@ class AnalisisService
     /**
      * US-020: distribución por hora del día (0–23) con las 3 de mayor incidencia.
      */
-    private function franjaHoraria($eventos): array
+    private function franjaHoraria($novedades): array
     {
-        $total = $eventos->count();
-        $porHora = $eventos->countBy(fn ($e) => $e['fecha']->hour);
+        $total = $novedades->count();
+        $porHora = $novedades->countBy(fn ($e) => $e['fecha']->hour);
 
         $horas = collect(range(0, 23))->map(fn (int $h) => [
             'hora' => $h,
@@ -263,23 +263,23 @@ class AnalisisService
     }
 
     /**
-     * Grupos de evento [codigo => nombre] para KPIs y pequeños múltiplos.
+     * Grupos de novedad [codigo => nombre] para KPIs y pequeños múltiplos.
      */
     private function categoriasVisibles()
     {
-        return collect(GrupoEvento::opciones());
+        return collect(GrupoNovedad::opciones());
     }
 
     /**
      * @param  list<string>  $categorias
-     * @return Builder<Evento>
+     * @return Builder<Novedad>
      */
     private function cuantificables(array $categorias): Builder
     {
-        return Evento::vigentes()
-            ->join('tipos_evento', 'tipos_evento.id', '=', 'eventos.tipo_evento_id')
-            ->join('grupos_evento', 'grupos_evento.id', '=', 'tipos_evento.grupo_evento_id')
-            ->where('tipos_evento.es_cuantificable', true)
-            ->when($categorias, fn (Builder $q) => $q->whereIn('grupos_evento.codigo', $categorias));
+        return Novedad::vigentes()
+            ->join('tipos_novedad', 'tipos_novedad.id', '=', 'novedades.tipo_novedad_id')
+            ->join('grupos_novedad', 'grupos_novedad.id', '=', 'tipos_novedad.grupo_novedad_id')
+            ->where('tipos_novedad.es_cuantificable', true)
+            ->when($categorias, fn (Builder $q) => $q->whereIn('grupos_novedad.codigo', $categorias));
     }
 }

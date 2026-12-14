@@ -3,15 +3,15 @@
 namespace Tests\Feature\Notificaciones;
 
 use App\Contracts\NotificadorInterface;
-use App\Events\EventoRegistrado;
+use App\Events\NovedadRegistrada;
 use App\Jobs\EnviarNotificacionWhatsapp;
 use App\Listeners\NotificarInteresadosListener;
 use App\Models\AuditoriaAcceso;
-use App\Models\Evento;
 use App\Models\GrupoInteresado;
 use App\Models\Notificacion;
+use App\Models\Novedad;
 use App\Models\PuntoMonitoreo;
-use App\Models\TipoEvento;
+use App\Models\TipoNovedad;
 use App\Models\User;
 use App\Services\NotificacionService;
 use App\Services\Notificadores\LogNotificador;
@@ -19,7 +19,7 @@ use App\Services\Notificadores\TelegramNotificador;
 use App\Services\Notificadores\WhatsappNotificador;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
-use Database\Seeders\TipoEventoSeeder;
+use Database\Seeders\TipoNovedadSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Carbon;
@@ -41,7 +41,7 @@ class NotificacionTest extends TestCase
 
     private GrupoInteresado $guardiaLocal;
 
-    private TipoEvento $tipo;
+    private TipoNovedad $tipo;
 
     protected function setUp(): void
     {
@@ -53,22 +53,22 @@ class NotificacionTest extends TestCase
 
         $this->supervisor = User::factory()->create()->assignRole('Supervisor');
 
-        $this->tipo = TipoEvento::factory()->delGrupo('guardia_local')->create([
+        $this->tipo = TipoNovedad::factory()->delGrupo('guardia_local')->create([
             'nombre' => 'Ruidos molestos',
         ]);
 
         $this->guardiaLocal = GrupoInteresado::create(['nombre' => 'Guardia Local']);
         $this->guardiaLocal->contactos()->create(['nombre' => 'Jefe de guardia', 'numero_whatsapp' => '5493530000001']);
-        $this->guardiaLocal->tiposEvento()->attach($this->tipo);
+        $this->guardiaLocal->tiposNovedad()->attach($this->tipo);
     }
 
     /**
      * @param  array<string, mixed>  $atributos
      */
-    private function evento(array $atributos = []): Evento
+    private function novedad(array $atributos = []): Novedad
     {
-        return Evento::factory()->create([
-            'tipo_evento_id' => $this->tipo->id,
+        return Novedad::factory()->create([
+            'tipo_novedad_id' => $this->tipo->id,
             'usuario_id' => $this->supervisor->id,
             'fecha_hora' => '2026-10-14 14:30:15',
             'descripcion' => 'Música a alto volumen en la vereda.',
@@ -79,7 +79,7 @@ class NotificacionTest extends TestCase
     private function notificacion(string $estado = Notificacion::ESTADO_PENDIENTE): Notificacion
     {
         return Notificacion::create([
-            'evento_id' => $this->evento()->id,
+            'novedad_id' => $this->novedad()->id,
             'grupo_interesado_id' => $this->guardiaLocal->id,
             'canal' => 'log',
             'mensaje' => 'Mensaje de prueba',
@@ -89,11 +89,11 @@ class NotificacionTest extends TestCase
 
     // --- US-006: despacho ---------------------------------------------------
 
-    public function test_registrar_un_evento_dispara_la_notificacion_en_cola(): void
+    public function test_registrar_una_novedad_dispara_la_notificacion_en_cola(): void
     {
         Event::fake();
 
-        Event::assertListening(EventoRegistrado::class, NotificarInteresadosListener::class);
+        Event::assertListening(NovedadRegistrada::class, NotificarInteresadosListener::class);
     }
 
     public function test_se_crea_una_notificacion_por_grupo_del_tipo_y_se_encola_el_envio(): void
@@ -101,12 +101,12 @@ class NotificacionTest extends TestCase
         Queue::fake();
 
         $policia = GrupoInteresado::create(['nombre' => 'Policía']);
-        $policia->tiposEvento()->attach($this->tipo);
+        $policia->tiposNovedad()->attach($this->tipo);
         GrupoInteresado::create(['nombre' => 'Bomberos']); // no asociado al tipo
 
-        $evento = $this->evento();
+        $novedad = $this->novedad();
 
-        $notificaciones = app(NotificacionService::class)->notificarEvento($evento);
+        $notificaciones = app(NotificacionService::class)->notificarNovedad($novedad);
 
         $this->assertCount(2, $notificaciones);
         $this->assertEqualsCanonicalizing(
@@ -115,7 +115,7 @@ class NotificacionTest extends TestCase
         );
         $this->assertDatabaseCount('notificaciones', 2);
         $this->assertDatabaseHas('notificaciones', [
-            'evento_id' => $evento->id,
+            'novedad_id' => $novedad->id,
             'estado' => Notificacion::ESTADO_PENDIENTE,
             'canal' => 'log',
         ]);
@@ -126,9 +126,9 @@ class NotificacionTest extends TestCase
     {
         Queue::fake();
 
-        $informativo = TipoEvento::factory()->sinUbicacion()->delGrupo('internos')->create();
+        $informativo = TipoNovedad::factory()->sinUbicacion()->delGrupo('internos')->create();
 
-        app(NotificacionService::class)->notificarEvento($this->evento(['tipo_evento_id' => $informativo->id]));
+        app(NotificacionService::class)->notificarNovedad($this->novedad(['tipo_novedad_id' => $informativo->id]));
 
         $this->assertDatabaseCount('notificaciones', 0);
         Queue::assertNothingPushed();
@@ -140,7 +140,7 @@ class NotificacionTest extends TestCase
         $punto = PuntoMonitoreo::factory()->delTipo('municipal')->create();
 
         $mensaje = app(NotificacionService::class)->armarMensaje(
-            $this->evento(['punto_monitoreo_id' => $punto->id]),
+            $this->novedad(['punto_monitoreo_id' => $punto->id]),
         );
 
         $this->assertSame('14.30hs - Música a alto volumen en la vereda.', $mensaje);
@@ -150,17 +150,17 @@ class NotificacionTest extends TestCase
     {
         $this->travelTo('2026-10-15 08:00:00');
 
-        $mensaje = app(NotificacionService::class)->armarMensaje($this->evento());
+        $mensaje = app(NotificacionService::class)->armarMensaje($this->novedad());
 
         $this->assertSame('14/10 14.30hs - Música a alto volumen en la vereda.', $mensaje);
     }
 
     public function test_el_mensaje_de_apertura_de_turno_lleva_el_tipo(): void
     {
-        $this->seed(TipoEventoSeeder::class);
+        $this->seed(TipoNovedadSeeder::class);
 
-        $mensaje = app(NotificacionService::class)->armarMensaje($this->evento([
-            'tipo_evento_id' => TipoEvento::interno(TipoEvento::APERTURA_TURNO),
+        $mensaje = app(NotificacionService::class)->armarMensaje($this->novedad([
+            'tipo_novedad_id' => TipoNovedad::interno(TipoNovedad::APERTURA_TURNO),
             'franja' => 'noche',
             'grupo_guardia' => 4,
             'descripcion' => 'Personal presente: Ana y Luis.',
@@ -172,11 +172,11 @@ class NotificacionTest extends TestCase
     public function test_la_apertura_de_turno_se_notifica_a_los_grupos_que_la_reciben(): void
     {
         Queue::fake();
-        $this->seed(TipoEventoSeeder::class);
-        $this->guardiaLocal->tiposEvento()->attach(TipoEvento::sinCamaraIds());
+        $this->seed(TipoNovedadSeeder::class);
+        $this->guardiaLocal->tiposNovedad()->attach(TipoNovedad::sinCamaraIds());
 
-        $notificaciones = app(NotificacionService::class)->notificarEvento($this->evento([
-            'tipo_evento_id' => TipoEvento::interno(TipoEvento::APERTURA_TURNO),
+        $notificaciones = app(NotificacionService::class)->notificarNovedad($this->novedad([
+            'tipo_novedad_id' => TipoNovedad::interno(TipoNovedad::APERTURA_TURNO),
         ]));
 
         $this->assertCount(1, $notificaciones);
@@ -185,10 +185,10 @@ class NotificacionTest extends TestCase
 
     public function test_el_mensaje_de_la_nota_lleva_el_tipo(): void
     {
-        $this->seed(TipoEventoSeeder::class);
+        $this->seed(TipoNovedadSeeder::class);
 
-        $mensaje = app(NotificacionService::class)->armarMensaje($this->evento([
-            'tipo_evento_id' => TipoEvento::interno(TipoEvento::NOTA),
+        $mensaje = app(NotificacionService::class)->armarMensaje($this->novedad([
+            'tipo_novedad_id' => TipoNovedad::interno(TipoNovedad::NOTA),
         ]));
 
         $this->assertStringEndsWith('14.30hs - Nota: Música a alto volumen en la vereda.', $mensaje);
@@ -196,13 +196,13 @@ class NotificacionTest extends TestCase
 
     public function test_un_grupo_nuevo_trae_marcados_la_apertura_el_cierre_de_turno_y_la_nota(): void
     {
-        $this->seed(TipoEventoSeeder::class);
+        $this->seed(TipoNovedadSeeder::class);
         $admin = User::factory()->create()->assignRole('Administrador de sistema');
 
         $this->actingAs($admin)
             ->get(route('grupos.create'))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('tiposPorDefecto', TipoEvento::sinCamaraIds()));
+                ->where('tiposPorDefecto', TipoNovedad::sinCamaraIds()));
     }
 
     // --- Envío (Job) --------------------------------------------------------
@@ -257,7 +257,7 @@ class NotificacionTest extends TestCase
         $this->assertSame(Notificacion::ESTADO_FALLIDA, $notificacion->estado);
         $this->assertSame('Timeout de la API', $notificacion->error);
 
-        $auditoria = AuditoriaAcceso::where('evento', AuditoriaAcceso::EVENTO_NOTIF_FALLIDA)->sole();
+        $auditoria = AuditoriaAcceso::where('accion', AuditoriaAcceso::ACCION_NOTIF_FALLIDA)->sole();
         $this->assertSame('sistema', $auditoria->email);
         $this->assertStringContainsString("Notificación #{$notificacion->id}", $auditoria->descripcion);
         $this->assertStringContainsString('Guardia Local', $auditoria->descripcion);
@@ -328,21 +328,21 @@ class NotificacionTest extends TestCase
 
     // --- US-007: alerta y reenvío manual -----------------------------------
 
-    public function test_el_supervisor_ve_la_alerta_de_notificaciones_fallidas_de_sus_eventos(): void
+    public function test_el_supervisor_ve_la_alerta_de_notificaciones_fallidas_de_sus_novedades(): void
     {
         $this->notificacion(Notificacion::ESTADO_FALLIDA);
         $this->notificacion(Notificacion::ESTADO_ENVIADA);
 
         $this->actingAs($this->supervisor)
-            ->get(route('eventos.index'))
+            ->get(route('novedades.index'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('notificacionesFallidas', 1)
-                ->where('eventos.data.0.notificaciones.0.grupo', 'Guardia Local'));
+                ->where('novedades.data.0.notificaciones.0.grupo', 'Guardia Local'));
 
         $otroSupervisor = User::factory()->create()->assignRole('Supervisor');
 
         $this->actingAs($otroSupervisor)
-            ->get(route('eventos.index'))
+            ->get(route('novedades.index'))
             ->assertInertia(fn (Assert $page) => $page->where('notificacionesFallidas', 0));
     }
 
@@ -352,16 +352,16 @@ class NotificacionTest extends TestCase
         $notificacion = $this->notificacion(Notificacion::ESTADO_FALLIDA);
 
         $this->actingAs($this->supervisor)
-            ->from(route('eventos.index'))
+            ->from(route('novedades.index'))
             ->post(route('notificaciones.reenviar', $notificacion))
-            ->assertRedirect(route('eventos.index'))
+            ->assertRedirect(route('novedades.index'))
             ->assertSessionHas('success');
 
         $this->assertSame(Notificacion::ESTADO_PENDIENTE, $notificacion->fresh()->estado);
         Queue::assertPushed(EnviarNotificacionWhatsapp::class,
             fn ($job) => $job->notificacion->is($notificacion));
         $this->assertDatabaseHas('auditoria_accesos', [
-            'evento' => AuditoriaAcceso::EVENTO_NOTIF_REENVIO,
+            'accion' => AuditoriaAcceso::ACCION_NOTIF_REENVIO,
             'user_id' => $this->supervisor->id,
         ]);
     }
@@ -372,7 +372,7 @@ class NotificacionTest extends TestCase
         $notificacion = $this->notificacion(Notificacion::ESTADO_ENVIADA);
 
         $this->actingAs($this->supervisor)
-            ->from(route('eventos.index'))
+            ->from(route('novedades.index'))
             ->post(route('notificaciones.reenviar', $notificacion))
             ->assertSessionHas('error');
 

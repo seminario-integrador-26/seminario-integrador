@@ -10,7 +10,7 @@ use RuntimeException;
  * Canal de notificación por WhatsApp Cloud API (Meta). NO Twilio.
  *
  * Se invoca desde el Job EnviarNotificacionWhatsapp (en cola), nunca de
- * forma síncrona dentro del registro del evento. Cualquier error HTTP lanza
+ * forma síncrona dentro del registro de la novedad. Cualquier error HTTP lanza
  * excepción para que el Job reintente (US-007).
  *
  * // TODO: confirmar con el equipo/Meta:

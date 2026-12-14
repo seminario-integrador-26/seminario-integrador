@@ -62,7 +62,7 @@ ls -1t backups/atalaya_*.sql.gz | tail -n +11 | xargs -r rm --
 $COMPOSE exec -T app php artisan migrate --force
 
 echo "==> [6/9] seeders idempotentes"
-for seeder in RoleSeeder PermissionSeeder TipoEventoSeeder PuntoMonitoreoSeeder; do
+for seeder in RoleSeeder PermissionSeeder TipoNovedadSeeder PuntoMonitoreoSeeder; do
     echo "    - $seeder"
     $COMPOSE exec -T app php artisan db:seed --class="$seeder" --force
 done

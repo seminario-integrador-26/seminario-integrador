@@ -60,7 +60,7 @@ class PuntoMonitoreoSeeder extends Seeder
         ));
         $this->upsert($nuevos);
 
-        PuntoMonitoreo::where('nombre', 'like', self::MARCA_PLACEHOLDER)->doesntHave('eventos')->delete();
+        PuntoMonitoreo::where('nombre', 'like', self::MARCA_PLACEHOLDER)->doesntHave('novedades')->delete();
 
         $this->command?->info(count($nuevos).' puntos de monitoreo nuevos importados desde '.$csv);
     }

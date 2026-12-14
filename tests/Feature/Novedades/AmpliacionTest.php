@@ -1,17 +1,16 @@
 <?php
 
-namespace Tests\Feature\Eventos;
+namespace Tests\Feature\Novedades;
 
-use App\Events\EventoRegistrado;
-use App\Models\Ampliacion;
+use App\Events\NovedadRegistrada;
 use App\Models\AuditoriaAcceso;
-use App\Models\Evento;
+use App\Models\Novedad;
 use App\Models\PuntoMonitoreo;
-use App\Models\TipoEvento;
+use App\Models\TipoNovedad;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
-use Database\Seeders\TipoEventoSeeder;
+use Database\Seeders\TipoNovedadSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
@@ -31,22 +30,22 @@ class AmpliacionTest extends TestCase
 
     private User $supervisor;
 
-    private Evento $evento;
+    private Novedad $novedad;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->seed([RoleSeeder::class, PermissionSeeder::class, TipoEventoSeeder::class]);
+        $this->seed([RoleSeeder::class, PermissionSeeder::class, TipoNovedadSeeder::class]);
         $this->travelTo(Carbon::parse('2026-11-11 15:00:00'));
 
         $this->supervisor = User::factory()->create(['name' => 'Ana Supervisora'])->assignRole('Supervisor');
-        $robo = TipoEvento::factory()->create(['nombre' => 'Robo', 'requiere_ubicacion' => true]);
+        $robo = TipoNovedad::factory()->create(['nombre' => 'Robo', 'requiere_ubicacion' => true]);
         $plaza = PuntoMonitoreo::factory()->create(['codigo' => 'PM-M-001', 'nombre' => 'Plaza']);
 
-        Evento::factory()->aperturaDeTurno()->create(['fecha_hora' => '2026-11-11 06:00:00']);
-        $this->evento = Evento::factory()->create([
-            'tipo_evento_id' => $robo->id,
+        Novedad::factory()->aperturaDeTurno()->create(['fecha_hora' => '2026-11-11 06:00:00']);
+        $this->novedad = Novedad::factory()->create([
+            'tipo_novedad_id' => $robo->id,
             'punto_monitoreo_id' => $plaza->id,
             'usuario_id' => $this->supervisor->id,
             'fecha_hora' => '2026-11-11 10:00:00',
@@ -57,66 +56,68 @@ class AmpliacionTest extends TestCase
     public function test_el_formulario_muestra_la_novedad_bloqueada(): void
     {
         $this->actingAs($this->supervisor)
-            ->get(route('ampliaciones.create', $this->evento))
+            ->get(route('ampliaciones.create', $this->novedad))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Ampliacion/Create')
-                ->where('evento.hora', '10:00:00')
-                ->where('evento.descripcion', 'Arrebato de celular.'));
+                ->where('novedad.hora', '10:00:00')
+                ->where('novedad.descripcion', 'Arrebato de celular.'));
     }
 
     public function test_registra_la_ampliacion_sin_tocar_la_novedad(): void
     {
         $this->actingAs($this->supervisor)
-            ->post(route('ampliaciones.store', $this->evento), ['detalle' => self::DETALLE, 'descripcion' => 'Otra cosa'])
-            ->assertRedirect(route('eventos.show', $this->evento))
+            ->post(route('ampliaciones.store', $this->novedad), ['detalle' => self::DETALLE, 'descripcion' => 'Otra cosa'])
+            ->assertRedirect(route('novedades.show', $this->novedad))
             ->assertSessionHas('success');
 
-        $ampliacion = Ampliacion::sole();
-        $this->assertSame($this->evento->id, $ampliacion->evento_id);
+        // La ampliación es una novedad de tipo Ampliación que refiere a la ampliada.
+        $ampliacion = $this->novedad->ampliaciones()->sole();
+        $this->assertSame(TipoNovedad::interno(TipoNovedad::AMPLIACION), $ampliacion->tipo_novedad_id);
+        $this->assertSame($this->novedad->id, $ampliacion->novedad_referida_id);
         $this->assertSame($this->supervisor->id, $ampliacion->usuario_id);
-        $this->assertSame(self::DETALLE, $ampliacion->detalle);
+        $this->assertSame(self::DETALLE, $ampliacion->textoSinReferencia());
 
-        $this->assertSame('Arrebato de celular.', $this->evento->fresh()->descripcion);
-        $this->assertSame('Arrebato de celular.', Evento::vigentes()->find($this->evento->id)->descripcion);
-        $this->assertDatabaseCount('erratas', 0);
+        $this->assertSame('Arrebato de celular.', $this->novedad->fresh()->descripcion);
+        $this->assertSame('Arrebato de celular.', Novedad::vigentes()->find($this->novedad->id)->descripcion);
+        $this->assertSame(0, $this->novedad->erratas()->count());
 
         $this->assertDatabaseHas('auditoria_accesos', [
-            'evento' => AuditoriaAcceso::EVENTO_AMPLIACION,
+            'accion' => AuditoriaAcceso::ACCION_AMPLIACION,
             'user_id' => $this->supervisor->id,
         ]);
     }
 
     public function test_deja_una_constancia_en_el_libro_y_se_notifica(): void
     {
-        Event::fake([EventoRegistrado::class]);
+        Event::fake([NovedadRegistrada::class]);
 
         $this->actingAs($this->supervisor)
-            ->post(route('ampliaciones.store', $this->evento), ['detalle' => self::DETALLE]);
+            ->post(route('ampliaciones.store', $this->novedad), ['detalle' => self::DETALLE]);
 
-        $constancia = Evento::where('tipo_evento_id', TipoEvento::interno(TipoEvento::AMPLIACION))->sole();
+        $constancia = Novedad::where('tipo_novedad_id', TipoNovedad::interno(TipoNovedad::AMPLIACION))->sole();
         $this->assertSame($this->supervisor->id, $constancia->usuario_id);
         $this->assertNull($constancia->punto_monitoreo_id);
         $this->assertSame('2026-11-11 15:00:00', $constancia->fecha_hora->format('Y-m-d H:i:s'));
         $this->assertSame(
-            sprintf('Ampliación sobre AT-2026-%04d: %s', $this->evento->id, self::DETALLE),
+            sprintf('Ampliación sobre AT-2026-%04d: %s', $this->novedad->id, self::DETALLE),
             $constancia->descripcion,
         );
 
-        Event::assertDispatched(EventoRegistrado::class, fn ($e) => $e->evento->is($constancia));
+        Event::assertDispatched(NovedadRegistrada::class, fn ($e) => $e->novedad->is($constancia));
     }
 
     public function test_el_detalle_muestra_las_ampliaciones(): void
     {
         $this->actingAs($this->supervisor)
-            ->post(route('ampliaciones.store', $this->evento), ['detalle' => self::DETALLE]);
+            ->post(route('ampliaciones.store', $this->novedad), ['detalle' => self::DETALLE]);
 
         $this->actingAs($this->supervisor)
-            ->get(route('eventos.show', $this->evento))
+            ->get(route('novedades.show', $this->novedad))
             ->assertInertia(fn (Assert $page) => $page
-                ->has('evento.ampliaciones', 1)
-                ->where('evento.ampliaciones.0.detalle', self::DETALLE)
-                ->where('evento.ampliaciones.0.autor', 'Ana Supervisora')
+                ->has('novedad.ampliaciones', 1)
+                ->where('novedad.ampliaciones.0.detalle', self::DETALLE)
+                ->where('novedad.ampliaciones.0.autor', 'Ana Supervisora')
                 ->where('puedeAmpliar', true));
     }
 
@@ -124,11 +125,11 @@ class AmpliacionTest extends TestCase
     {
         foreach (['', 'algo'] as $detalle) {
             $this->actingAs($this->supervisor)
-                ->post(route('ampliaciones.store', $this->evento), ['detalle' => $detalle])
+                ->post(route('ampliaciones.store', $this->novedad), ['detalle' => $detalle])
                 ->assertSessionHasErrors('detalle');
         }
 
-        $this->assertDatabaseCount('ampliaciones', 0);
+        $this->assertSame(0, Novedad::whereNotNull('novedad_referida_id')->count());
     }
 
     public function test_solo_el_supervisor_puede_ampliar(): void
@@ -136,37 +137,37 @@ class AmpliacionTest extends TestCase
         foreach (['Administrativo', 'Administrador de sistema'] as $rol) {
             $usuario = User::factory()->create()->assignRole($rol);
 
-            $this->actingAs($usuario)->get(route('ampliaciones.create', $this->evento))->assertForbidden();
+            $this->actingAs($usuario)->get(route('ampliaciones.create', $this->novedad))->assertForbidden();
             $this->actingAs($usuario)
-                ->post(route('ampliaciones.store', $this->evento), ['detalle' => self::DETALLE])
+                ->post(route('ampliaciones.store', $this->novedad), ['detalle' => self::DETALLE])
                 ->assertForbidden();
             $this->actingAs($usuario)
-                ->get(route('eventos.show', $this->evento))
+                ->get(route('novedades.show', $this->novedad))
                 ->assertInertia(fn (Assert $page) => $page->where('puedeAmpliar', false));
         }
 
-        $this->assertDatabaseCount('ampliaciones', 0);
+        $this->assertSame(0, Novedad::whereNotNull('novedad_referida_id')->count());
     }
 
     public function test_sin_turno_abierto_no_se_amplia(): void
     {
-        Evento::factory()->create([
-            'tipo_evento_id' => TipoEvento::interno(TipoEvento::CIERRE_TURNO),
+        Novedad::factory()->create([
+            'tipo_novedad_id' => TipoNovedad::interno(TipoNovedad::CIERRE_TURNO),
             'usuario_id' => $this->supervisor->id,
             'fecha_hora' => '2026-11-11 14:00:00',
         ]);
 
         $this->actingAs($this->supervisor)
-            ->post(route('ampliaciones.store', $this->evento), ['detalle' => self::DETALLE])
+            ->post(route('ampliaciones.store', $this->novedad), ['detalle' => self::DETALLE])
             ->assertSessionHas('error');
 
-        $this->assertDatabaseCount('ampliaciones', 0);
+        $this->assertSame(0, Novedad::whereNotNull('novedad_referida_id')->count());
     }
 
     public function test_a_una_constancia_no_se_le_hace_ampliacion(): void
     {
-        $constancia = Evento::factory()->create([
-            'tipo_evento_id' => TipoEvento::interno(TipoEvento::AMPLIACION),
+        $constancia = Novedad::factory()->create([
+            'tipo_novedad_id' => TipoNovedad::interno(TipoNovedad::AMPLIACION),
             'usuario_id' => $this->supervisor->id,
         ]);
 
@@ -175,24 +176,25 @@ class AmpliacionTest extends TestCase
             ->post(route('ampliaciones.store', $constancia), ['detalle' => self::DETALLE])
             ->assertSessionHas('error');
         $this->actingAs($this->supervisor)
-            ->get(route('eventos.show', $constancia))
+            ->get(route('novedades.show', $constancia))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('puedeAmpliar', false)
                 // Sí admite fe de errata (ErrataTest).
                 ->where('puedeCorregir', true));
 
-        $this->assertDatabaseCount('ampliaciones', 0);
+        $this->assertSame(0, Novedad::whereNotNull('novedad_referida_id')->count());
     }
 
     public function test_la_ampliacion_es_inmutable(): void
     {
-        $ampliacion = Ampliacion::create([
-            'evento_id' => $this->evento->id,
+        $ampliacion = Novedad::factory()->create([
+            'tipo_novedad_id' => TipoNovedad::interno(TipoNovedad::AMPLIACION),
             'usuario_id' => $this->supervisor->id,
-            'detalle' => 'prueba',
+            'novedad_referida_id' => $this->novedad->id,
+            'descripcion' => "Ampliación sobre {$this->novedad->codigo()}: prueba",
         ]);
 
         $this->expectException(LogicException::class);
-        $ampliacion->update(['detalle' => 'otro']);
+        $ampliacion->update(['descripcion' => 'otro']);
     }
 }

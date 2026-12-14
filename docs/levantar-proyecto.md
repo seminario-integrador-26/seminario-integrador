@@ -109,13 +109,13 @@ password `password`).
 ### Datos de prueba (opcional)
 
 Para probar estadísticas, análisis, mapa, heatmap, Excel, PDF por turno y API
-con datos, sembrá un año de turnos cerrados y eventos de prueba (~3.000, con
+con datos, sembrá un año de turnos cerrados y novedades de prueba (~3.000, con
 algunas fe de errata). No envían notificaciones. Solo corre sobre una base
-**sin eventos**:
+**sin novedades**:
 
 ```bash
 php artisan migrate:fresh --seed
-php artisan db:seed --class=EventoDemoSeeder
+php artisan db:seed --class=NovedadDemoSeeder
 ```
 
 El turno de hoy no se crea: lo abre el Supervisor registrando una Apertura de turno.
@@ -140,7 +140,7 @@ La app queda en **http://localhost:8000** (el `APP_URL` del `.env`).
 
 ## 9. Procesar la cola (notificaciones)
 
-Las notificaciones (ej. WhatsApp al registrar un evento) se procesan por cola.
+Las notificaciones (ej. WhatsApp al registrar una novedad) se procesan por cola.
 Con `QUEUE_CONNECTION=database`, corré un worker en otra terminal:
 
 ```bash
@@ -171,13 +171,13 @@ Por defecto `NOTIFICADOR_CANAL=log`: las notificaciones se escriben en
    no aparece nada, escribí otro mensaje en el grupo y repetí.
 5. **Cargarlo en el sistema:** entrá como `administradordesistema` →
    Administración → Notificaciones → nuevo grupo (o editar uno), pegá el
-   chat_id en "Chat del grupo de Telegram" y **tildá los tipos de evento** que
+   chat_id en "Chat del grupo de Telegram" y **tildá los tipos de novedad** que
    se le notifican. Sin tipos asociados no se notifica nada (no vienen
    sembrados).
 6. **Reiniciar la cola** (cortar y volver a correr `composer run dev`, o
    `php artisan queue:restart`): el worker no relee el `.env` solo.
-7. **Probar:** como `supervisor`, registrá una Apertura de turno y un evento de uno de
-   esos tipos. Llega en segundos; en el detalle del evento se ve el estado de
+7. **Probar:** como `supervisor`, registrá una Apertura de turno y una novedad de uno de
+   esos tipos. Llega en segundos; en el detalle de la novedad se ve el estado de
    la notificación. Si falla, reintenta 3 veces y después aparece el botón
    **Reenviar**.
 

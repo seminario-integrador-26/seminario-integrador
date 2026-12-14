@@ -24,7 +24,7 @@ class AuditoriaAccesoTest extends TestCase
             'password' => 'password',
         ]);
 
-        $registro = AuditoriaAcceso::where('evento', AuditoriaAcceso::EVENTO_LOGIN)->first();
+        $registro = AuditoriaAcceso::where('accion', AuditoriaAcceso::ACCION_LOGIN)->first();
 
         $this->assertNotNull($registro);
         $this->assertSame($user->id, $registro->user_id);
@@ -43,7 +43,7 @@ class AuditoriaAccesoTest extends TestCase
         ]);
 
         $this->assertDatabaseHas('auditoria_accesos', [
-            'evento' => AuditoriaAcceso::EVENTO_LOGIN_FALLIDO,
+            'accion' => AuditoriaAcceso::ACCION_LOGIN_FALLIDO,
             'email' => $user->email,
         ]);
     }
@@ -60,7 +60,7 @@ class AuditoriaAccesoTest extends TestCase
         }
 
         $this->assertDatabaseHas('auditoria_accesos', [
-            'evento' => AuditoriaAcceso::EVENTO_BLOQUEO,
+            'accion' => AuditoriaAcceso::ACCION_BLOQUEO,
             'user_id' => $user->id,
         ]);
     }
@@ -72,7 +72,7 @@ class AuditoriaAccesoTest extends TestCase
         $this->actingAs($user)->post('/logout');
 
         $this->assertDatabaseHas('auditoria_accesos', [
-            'evento' => AuditoriaAcceso::EVENTO_LOGOUT,
+            'accion' => AuditoriaAcceso::ACCION_LOGOUT,
             'user_id' => $user->id,
         ]);
     }

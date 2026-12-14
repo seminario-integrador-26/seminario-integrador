@@ -2,17 +2,17 @@
 
 namespace Tests\Feature\Tableros;
 
-use App\Models\Evento;
 use App\Models\GrupoInteresado;
 use App\Models\Notificacion;
+use App\Models\Novedad;
 use App\Models\PuntoMonitoreo;
-use App\Models\TipoEvento;
+use App\Models\TipoNovedad;
 use App\Models\User;
 use App\Services\Tableros\TableroEstrategicoService;
 use App\Services\Tableros\TableroOperativoService;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
-use Database\Seeders\TipoEventoSeeder;
+use Database\Seeders\TipoNovedadSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -25,26 +25,26 @@ class TablerosTest extends TestCase
 {
     use RefreshDatabase;
 
-    private TipoEvento $robo;
+    private TipoNovedad $robo;
 
-    private TipoEvento $ruidos;
+    private TipoNovedad $ruidos;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->seed([RoleSeeder::class, PermissionSeeder::class, TipoEventoSeeder::class]);
+        $this->seed([RoleSeeder::class, PermissionSeeder::class, TipoNovedadSeeder::class]);
         // Martes 2026-10-20, 15:30: turno tarde.
         $this->travelTo(Carbon::parse('2026-10-20 15:30:00'));
 
-        $this->robo = TipoEvento::factory()->delGrupo('policia')->create();
-        $this->ruidos = TipoEvento::factory()->delGrupo('guardia_local')->create();
+        $this->robo = TipoNovedad::factory()->delGrupo('policia')->create();
+        $this->ruidos = TipoNovedad::factory()->delGrupo('guardia_local')->create();
     }
 
-    private function evento(string $fechaHora, ?TipoEvento $tipo = null, ?PuntoMonitoreo $punto = null): Evento
+    private function novedad(string $fechaHora, ?TipoNovedad $tipo = null, ?PuntoMonitoreo $punto = null): Novedad
     {
-        return Evento::factory()->create([
-            'tipo_evento_id' => ($tipo ?? $this->robo)->id,
+        return Novedad::factory()->create([
+            'tipo_novedad_id' => ($tipo ?? $this->robo)->id,
             'punto_monitoreo_id' => $punto?->id,
             'fecha_hora' => $fechaHora,
         ]);
@@ -66,12 +66,12 @@ class TablerosTest extends TestCase
     {
         // Promedio de la misma hora en los 7 días anteriores: 7 / 7 = 1.
         foreach (range(1, 7) as $d) {
-            $this->evento(now()->subDays($d)->subMinutes(10)->toDateTimeString());
+            $this->novedad(now()->subDays($d)->subMinutes(10)->toDateTimeString());
         }
-        $this->evento(now()->subMinutes(5)->toDateTimeString());
-        $this->evento(now()->subMinutes(20)->toDateTimeString());
+        $this->novedad(now()->subMinutes(5)->toDateTimeString());
+        $this->novedad(now()->subMinutes(20)->toDateTimeString());
         // Fuera de la última hora.
-        $this->evento(now()->subMinutes(70)->toDateTimeString());
+        $this->novedad(now()->subMinutes(70)->toDateTimeString());
 
         $kpi = $this->operativo()['ultima_hora'];
 
@@ -83,7 +83,7 @@ class TablerosTest extends TestCase
 
     public function test_sin_historial_no_hay_alerta_de_pico(): void
     {
-        $this->evento(now()->subMinutes(5)->toDateTimeString());
+        $this->novedad(now()->subMinutes(5)->toDateTimeString());
 
         $kpi = $this->operativo()['ultima_hora'];
 
@@ -94,19 +94,19 @@ class TablerosTest extends TestCase
 
     public function test_turno_compara_con_la_misma_franja_y_dia_de_semanas_anteriores(): void
     {
-        Evento::factory()->aperturaDeTurno()->create(['fecha_hora' => '2026-10-20 14:00:00', 'franja' => 'tarde', 'grupo_guardia' => 3]);
-        $this->evento('2026-10-20 14:30:00');
-        $this->evento('2026-10-20 15:00:00');
+        Novedad::factory()->aperturaDeTurno()->create(['fecha_hora' => '2026-10-20 14:00:00', 'franja' => 'tarde', 'grupo_guardia' => 3]);
+        $this->novedad('2026-10-20 14:30:00');
+        $this->novedad('2026-10-20 15:00:00');
 
         // Martes anteriores, turno tarde (14 a 22): 4 y 2 → promedio 6 / 8 semanas.
-        $this->evento('2026-10-13 14:10:00');
-        $this->evento('2026-10-13 15:00:00');
-        $this->evento('2026-10-13 18:00:00');
-        $this->evento('2026-10-13 21:59:00');
-        $this->evento('2026-10-06 16:00:00');
-        $this->evento('2026-10-06 20:00:00');
+        $this->novedad('2026-10-13 14:10:00');
+        $this->novedad('2026-10-13 15:00:00');
+        $this->novedad('2026-10-13 18:00:00');
+        $this->novedad('2026-10-13 21:59:00');
+        $this->novedad('2026-10-06 16:00:00');
+        $this->novedad('2026-10-06 20:00:00');
         // Otra franja (noche) del martes anterior: no cuenta.
-        $this->evento('2026-10-13 23:00:00');
+        $this->novedad('2026-10-13 23:00:00');
 
         $turno = $this->operativo()['turno'];
 
@@ -119,9 +119,9 @@ class TablerosTest extends TestCase
         $this->assertEquals(0.3, $turno['promedio_a_esta_altura']);
     }
 
-    public function test_los_eventos_internos_no_cuantificables_no_cuentan(): void
+    public function test_las_novedades_internas_no_cuantificables_no_cuentan(): void
     {
-        Evento::factory()->aperturaDeTurno()->create(['fecha_hora' => now()->subMinutes(10)]);
+        Novedad::factory()->aperturaDeTurno()->create(['fecha_hora' => now()->subMinutes(10)]);
 
         $t = $this->operativo();
 
@@ -133,10 +133,10 @@ class TablerosTest extends TestCase
 
     public function test_distribucion_de_las_ultimas_24_horas_por_grupo(): void
     {
-        $this->evento(now()->subHours(2)->toDateTimeString());
-        $this->evento(now()->subHours(3)->toDateTimeString());
-        $this->evento(now()->subHours(5)->toDateTimeString(), $this->ruidos);
-        $this->evento(now()->subHours(30)->toDateTimeString(), $this->ruidos);
+        $this->novedad(now()->subHours(2)->toDateTimeString());
+        $this->novedad(now()->subHours(3)->toDateTimeString());
+        $this->novedad(now()->subHours(5)->toDateTimeString(), $this->ruidos);
+        $this->novedad(now()->subHours(30)->toDateTimeString(), $this->ruidos);
 
         $porGrupo = collect($this->operativo()['distribucion'])->keyBy('clave');
 
@@ -149,12 +149,12 @@ class TablerosTest extends TestCase
     public function test_notificaciones_del_dia_y_estado_en_el_feed(): void
     {
         $grupo = GrupoInteresado::create(['nombre' => 'Comisaría 1']);
-        $ok = $this->evento(now()->subMinutes(30)->toDateTimeString());
-        $mal = $this->evento(now()->subMinutes(20)->toDateTimeString());
-        $sinNotificar = $this->evento(now()->subMinutes(10)->toDateTimeString());
+        $ok = $this->novedad(now()->subMinutes(30)->toDateTimeString());
+        $mal = $this->novedad(now()->subMinutes(20)->toDateTimeString());
+        $sinNotificar = $this->novedad(now()->subMinutes(10)->toDateTimeString());
 
-        $notificar = fn (Evento $e, string $estado) => Notificacion::create([
-            'evento_id' => $e->id, 'grupo_interesado_id' => $grupo->id, 'canal' => 'telegram',
+        $notificar = fn (Novedad $e, string $estado) => Notificacion::create([
+            'novedad_id' => $e->id, 'grupo_interesado_id' => $grupo->id, 'canal' => 'telegram',
             'mensaje' => 'x', 'estado' => $estado, 'intentos' => 1, 'error' => $estado === 'fallida' ? 'Timeout' : null,
         ]);
         $notificar($ok, Notificacion::ESTADO_ENVIADA);
@@ -162,7 +162,7 @@ class TablerosTest extends TestCase
         $notificar($mal, Notificacion::ESTADO_ENVIADA);
         $notificar($mal, Notificacion::ESTADO_FALLIDA);
         // De ayer: no cuenta en el día.
-        $viejo = $this->evento(now()->subDay()->toDateTimeString());
+        $viejo = $this->novedad(now()->subDay()->toDateTimeString());
         $notificar($viejo, Notificacion::ESTADO_FALLIDA)->forceFill(['created_at' => now()->subDay()])->save();
 
         $t = $this->operativo();
@@ -170,7 +170,7 @@ class TablerosTest extends TestCase
         $this->assertSame(3, $t['notificaciones']['enviadas']);
         $this->assertSame(1, $t['notificaciones']['fallidas']);
         $this->assertEquals(75.0, $t['notificaciones']['efectividad']);
-        $this->assertSame($mal->id, $t['notificaciones']['ultimas_fallidas'][0]['evento_id']);
+        $this->assertSame($mal->id, $t['notificaciones']['ultimas_fallidas'][0]['novedad_id']);
 
         $feed = collect($t['feed'])->keyBy('id');
         $this->assertSame('enviada', $feed[$ok->id]['notificacion']);
@@ -181,7 +181,7 @@ class TablerosTest extends TestCase
     public function test_feed_muestra_las_ultimas_diez_ingresadas(): void
     {
         foreach (range(1, 12) as $i) {
-            $this->evento(now()->subMinutes(60 - $i)->toDateTimeString());
+            $this->novedad(now()->subMinutes(60 - $i)->toDateTimeString());
         }
 
         $this->assertCount(TableroOperativoService::FEED, $this->operativo()['feed']);
@@ -216,12 +216,12 @@ class TablerosTest extends TestCase
 
     public function test_variacion_intermensual_e_interanual_de_un_mes_completo(): void
     {
-        $this->evento('2026-09-01 10:00:00');
-        $this->evento('2026-09-30 10:00:00');
-        $this->evento('2026-10-05 10:00:00');
-        $this->evento('2026-10-06 10:00:00');
-        $this->evento('2026-10-07 10:00:00');
-        $this->evento('2025-10-10 10:00:00');
+        $this->novedad('2026-09-01 10:00:00');
+        $this->novedad('2026-09-30 10:00:00');
+        $this->novedad('2026-10-05 10:00:00');
+        $this->novedad('2026-10-06 10:00:00');
+        $this->novedad('2026-10-07 10:00:00');
+        $this->novedad('2025-10-10 10:00:00');
 
         $v = $this->estrategico(['desde' => '2026-10-01', 'hasta' => '2026-10-31'])['variacion'];
 
@@ -245,9 +245,9 @@ class TablerosTest extends TestCase
 
     public function test_perfil_temporal_por_dia_de_la_semana_y_hora(): void
     {
-        $this->evento('2026-10-19 08:15:00'); // lunes
-        $this->evento('2026-10-19 08:45:00'); // lunes
-        $this->evento('2026-10-18 23:10:00'); // domingo
+        $this->novedad('2026-10-19 08:15:00'); // lunes
+        $this->novedad('2026-10-19 08:45:00'); // lunes
+        $this->novedad('2026-10-18 23:10:00'); // domingo
 
         $p = $this->estrategico(['desde' => '2026-10-01', 'hasta' => '2026-10-20'])['perfil_temporal'];
 
@@ -261,10 +261,10 @@ class TablerosTest extends TestCase
         $puntos = PuntoMonitoreo::factory()->count(6)->create();
         foreach ($puntos as $i => $punto) {
             foreach (range(0, $i) as $_) {
-                $this->evento('2026-10-19 10:00:00', $this->robo, $punto);
+                $this->novedad('2026-10-19 10:00:00', $this->robo, $punto);
             }
         }
-        $this->evento('2026-10-20 10:00:00', $this->ruidos);
+        $this->novedad('2026-10-20 10:00:00', $this->ruidos);
 
         $t = $this->estrategico(['desde' => '2026-10-19', 'hasta' => '2026-10-20']);
 
@@ -280,8 +280,8 @@ class TablerosTest extends TestCase
 
     public function test_el_administrativo_ve_el_tablero_estrategico_filtrado_por_grupo(): void
     {
-        $this->evento('2026-10-10 10:00:00');
-        $this->evento('2026-10-10 11:00:00', $this->ruidos);
+        $this->novedad('2026-10-10 10:00:00');
+        $this->novedad('2026-10-10 11:00:00', $this->ruidos);
 
         $this->actingAs(User::factory()->create()->assignRole('Administrativo'))
             ->get(route('tableros.estrategico', ['categorias' => ['guardia_local']]))
@@ -297,8 +297,8 @@ class TablerosTest extends TestCase
     public function test_mapa_de_calor_por_defecto_muestra_todo_hasta_la_fecha(): void
     {
         $punto = PuntoMonitoreo::factory()->create();
-        $this->evento('2024-03-01 10:00:00', $this->robo, $punto);
-        $this->evento('2026-10-19 10:00:00', $this->ruidos, $punto);
+        $this->novedad('2024-03-01 10:00:00', $this->robo, $punto);
+        $this->novedad('2026-10-19 10:00:00', $this->ruidos, $punto);
 
         $this->actingAs(User::factory()->create()->assignRole('Administrativo'))
             ->get(route('tableros.calor'))
@@ -313,11 +313,11 @@ class TablerosTest extends TestCase
 
     public function test_mapa_de_calor_con_varios_tipos_elegidos(): void
     {
-        $otro = TipoEvento::factory()->delGrupo('policia')->create();
+        $otro = TipoNovedad::factory()->delGrupo('policia')->create();
         $punto = PuntoMonitoreo::factory()->create();
-        $this->evento('2026-10-19 10:00:00', $this->robo, $punto);
-        $this->evento('2026-10-19 11:00:00', $this->ruidos, $punto);
-        $this->evento('2026-10-19 12:00:00', $otro, $punto);
+        $this->novedad('2026-10-19 10:00:00', $this->robo, $punto);
+        $this->novedad('2026-10-19 11:00:00', $this->ruidos, $punto);
+        $this->novedad('2026-10-19 12:00:00', $otro, $punto);
 
         $this->actingAs(User::factory()->create()->assignRole('Administrativo'))
             ->get(route('tableros.calor', ['tipos' => [$this->robo->id, $this->ruidos->id]]))

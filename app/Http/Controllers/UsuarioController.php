@@ -56,7 +56,7 @@ class UsuarioController extends Controller
         $this->usuarios->crear($data);
 
         $this->auditoria->registrarAccion(
-            AuditoriaAcceso::EVENTO_ALTA_USUARIO,
+            AuditoriaAcceso::ACCION_ALTA_USUARIO,
             $request->user(),
             "Alta de usuario {$data['email']} con rol(es) ".implode(', ', $data['roles']).'.',
         );
@@ -107,7 +107,7 @@ class UsuarioController extends Controller
         $this->usuarios->actualizar($usuario, $data);
 
         $this->auditoria->registrarAccion(
-            AuditoriaAcceso::EVENTO_MOD_USUARIO,
+            AuditoriaAcceso::ACCION_MOD_USUARIO,
             $request->user(),
             "Modificación de usuario {$data['email']} (rol(es) ".implode(', ', $data['roles']).').',
         );
@@ -122,8 +122,8 @@ class UsuarioController extends Controller
             return back()->with('error', 'No podés eliminar tu propia cuenta.');
         }
 
-        // Los eventos son inmutables y referencian a su autor: no se puede borrar.
-        if ($usuario->eventos()->exists()) {
+        // Las novedades son inmutables y referencian a su autor: no se puede borrar.
+        if ($usuario->novedades()->exists()) {
             return back()->with('error', 'No se puede eliminar un usuario con novedades registradas.');
         }
 
@@ -131,7 +131,7 @@ class UsuarioController extends Controller
         $this->usuarios->eliminar($usuario);
 
         $this->auditoria->registrarAccion(
-            AuditoriaAcceso::EVENTO_BAJA_USUARIO,
+            AuditoriaAcceso::ACCION_BAJA_USUARIO,
             Auth::user(),
             "Baja de usuario {$emailEliminado}.",
         );

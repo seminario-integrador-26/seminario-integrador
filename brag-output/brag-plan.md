@@ -1,25 +1,25 @@
 # Brag Plan: Atalaya — Centro de Monitoreo Urbano (Villa María)
 
 ## What is this app?
-Plataforma web (Laravel + Inertia/React) donde el Centro de Monitoreo de Villa María registra, clasifica, localiza y consulta los eventos que detecta su red de videovigilancia, reemplazando el libro de guardia a mano, el sistema de conteo y los mensajes de WhatsApp por un único registro.
+Plataforma web (Laravel + Inertia/React) donde el Centro de Monitoreo de Villa María registra, clasifica, localiza y consulta las novedades que detecta su red de videovigilancia, reemplazando el libro de guardia a mano, el sistema de conteo y los mensajes de WhatsApp por un único registro.
 
 ## The angle
-"Tres registros → uno." El video abre con el caos actual (libro a mano, conteo, WhatsApp), los tacha, y muestra la consola táctica Atalaya haciendo su trabajo: mapa de 394 puntos de monitoreo, eventos clasificados por semáforo y un evento registrado en vivo que queda inmutable y atado al turno de guardia.
+"Tres registros → uno." El video abre con el caos actual (libro a mano, conteo, WhatsApp), los tacha, y muestra la consola táctica Atalaya haciendo su trabajo: mapa de 394 puntos de monitoreo, novedades clasificadas por semáforo y una novedad registrada en vivo que queda inmutable y atado al turno de guardia.
 
 ## Hook (0–4.9s)
 Tres líneas en mono: "Libro de guardia a mano." / "Sistema de conteo." / "WhatsApp." — se tachan en carmesí y aparece "Un solo registro." en blanco grande.
 
 ## Key moments
-- El mapa oscuro de Villa María con puntos de monitoreo cian y marcadores de evento en naranja/ámbar/carmesí que aparecen sobre el beat.
-- Feed de eventos: tarjetas AT-2026-0137 / 0136 / 0135 deslizándose con badge de categoría.
-- Formulario "Registrar evento": se elige "Accidente de tránsito", PM-M-014, hora; el cursor hace clic en REGISTRAR EVENTO → confirmación: inmutable, Turno #42.
+- El mapa oscuro de Villa María con puntos de monitoreo cian y marcadores de novedad en naranja/ámbar/carmesí que aparecen sobre el beat.
+- Feed de novedades: tarjetas AT-2026-0137 / 0136 / 0135 deslizándose con badge de categoría.
+- Formulario "Registrar novedad": se elige "Accidente de tránsito", PM-M-014, hora; el cursor hace clic en REGISTRAR NOVEDAD → confirmación: inmutable, Turno #42.
 - Turnos + roles: tarjeta "Turno #42 abierto" y las 3 columnas de roles (Supervisor / Administrativo / Administrador de sistema) con sus permisos.
 
 ## Outro / punchline
 Logo Atalaya + "Registrar. Clasificar. Localizar. Consultar." + "UTN FRVM · Seminario Integrador".
 
 ## User flow worth showing
-Abrir turno → ver situación en el panel (mapa + feed) → registrar evento → queda inmutable en el turno.
+Abrir turno → ver situación en el panel (mapa + feed) → registrar novedad → queda inmutable en el turno.
 
 ## Tone
 - Preset: polished
@@ -58,11 +58,11 @@ Logo hexagonal escala in (beat 4.91), "ATALAYA" + "SOC v1.0" + "Centro de Monito
 Audio: impactSoft. Transición: zoom hacia el panel.
 
 ### Scene 3 — Panel táctico — 5.5s (7.6–13.1)
-Recreación del Dashboard: barra de telemetría (9 eventos · 394 PMs · Turno #42), mapa oscuro con PMs cian, marcadores de evento aparecen en 8.74 (beat-locked). Feed: 3 tarjetas en 9.29 / 10.37 / 11.46. Kicker: "Situación geoespacial en vivo".
+Recreación del Dashboard: barra de telemetría (9 novedades · 394 PMs · Turno #42), mapa oscuro con PMs cian, marcadores de novedad aparecen en 8.74 (beat-locked). Feed: 3 tarjetas en 9.29 / 10.37 / 11.46. Kicker: "Situación geoespacial en vivo".
 Audio: card-slide por tarjeta.
 
-### Scene 4 — Registrar evento — 4.9s (13.1–18.0)
-Formulario real: Tipo → "Accidente de tránsito" (Seguridad Pública), PM-M-014, hora 12:08:41; cursor → clic en REGISTRAR EVENTO (15.84); banner verde "Evento AT-2026-0138 registrado · Turno #42" + "Inmutable: se corrige con fe de errata".
+### Scene 4 — Registrar novedad — 4.9s (13.1–18.0)
+Formulario real: Tipo → "Accidente de tránsito" (Seguridad Pública), PM-M-014, hora 12:08:41; cursor → clic en REGISTRAR NOVEDAD (15.84); banner verde "Novedad AT-2026-0138 registrada · Turno #42" + "Inmutable: se corrige con fe de errata".
 Audio: select ticks, mouseclick, drop en confirmación.
 
 ### Scene 5 — Turnos y roles — 4.3s (18.0–22.3)

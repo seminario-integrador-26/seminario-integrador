@@ -23,8 +23,8 @@ class PermissionSeeder extends Seeder
      * @var array<string, list<string>>
      */
     private const MATRIZ = [
-        'eventos.registrar' => ['Supervisor'],
-        'eventos.consultar' => ['Supervisor', 'Administrativo', 'Administrador de sistema'],
+        'novedades.registrar' => ['Supervisor'],
+        'novedades.consultar' => ['Supervisor', 'Administrativo', 'Administrador de sistema'],
         'erratas.crear' => ['Supervisor'],
         'ampliaciones.crear' => ['Supervisor'],
         'estadisticas.ver' => ['Administrativo', 'Administrador de sistema'],
@@ -34,9 +34,9 @@ class PermissionSeeder extends Seeder
         'reportes.intervenciones' => ['Supervisor', 'Administrativo', 'Administrador de sistema'],
         // Gestión reservada al Administrador de sistema (el Administrativo es solo lectura).
         'usuarios.gestionar' => ['Administrador de sistema'],
-        'tipos_evento.gestionar' => ['Administrador de sistema'],
+        'tipos_novedad.gestionar' => ['Administrador de sistema'],
         'puntos.gestionar' => ['Administrador de sistema'],
-        // US-028: grupos de WhatsApp y su correspondencia con los tipos de evento.
+        // US-028: grupos de WhatsApp y su correspondencia con los tipos de novedad.
         'notificaciones.configurar' => ['Administrador de sistema'],
         // US-029: parámetros generales (sesión, bloqueo, refresco, reintentos).
         'parametros.configurar' => ['Administrador de sistema'],
@@ -44,7 +44,7 @@ class PermissionSeeder extends Seeder
 
     /**
      * Permisos que ya no existen: sin tabla de turnos el Supervisor consulta
-     * todo el libro y abre/cierra el turno registrando un evento (2026-10-23).
+     * todo el libro y abre/cierra el turno registrando una novedad (2026-10-23).
      */
     private const OBSOLETOS = ['eventos.consultar_historico', 'turnos.gestionar'];
 

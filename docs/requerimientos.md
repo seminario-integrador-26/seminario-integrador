@@ -5,19 +5,20 @@
 
 ## Requerimientos funcionales
 
-- **RF1** — Registro de eventos (Supervisor): tipo, fecha, horario, ubicación
+- **RF1** — Registro de novedades (Supervisor): tipo, fecha, horario, ubicación
   cuando corresponda; se asocia al turno activo; notificación automática por
   WhatsApp al grupo según clasificación. **Sin derivación/seguimiento.**
-- **RF2** — Inmutabilidad + fe de errata: los eventos no se editan ni eliminan;
-  se corrigen con un registro de errata separado.
+- **RF2** — Inmutabilidad + fe de errata: las novedades no se editan ni eliminan;
+  se corrigen con una fe de errata, que es otra novedad (tipo Errata) que
+  referencia a la original (decisión 2026-12-13).
 - **RF3** — Clasificación obligatoria en al menos un eje: Prevención,
   Convivencia Urbana o Seguridad Pública (más los Informativos, no cuantificables).
 - **RF4** — Gestión de turnos de guardia (Supervisor): abrir y cerrar el turno
-  registrando los eventos internos Apertura de turno / Cierre de turno
+  registrando las novedades internas Apertura de turno / Cierre de turno
   (rediseño 2026-10-23, `docs/rediseno-libro-guardia.md`).
 - **RF5** — Consulta (Administrativo / Administrador de sistema): búsquedas/filtros por tipo,
   fecha, horario, ubicación. La gestión de usuarios y de tipos/categorías de
-  evento es exclusiva del **Administrador de sistema** (el Administrativo es solo lectura).
+  novedad es exclusiva del **Administrador de sistema** (el Administrativo es solo lectura).
 - **RF6** — Estadísticas mensuales y anuales por tipo y por ubicación.
 - **RF7** — Exportación a `.xlsx` (datos abiertos) y PDF (reporte de turno).
 - **RF8** — Dashboards (Recharts) — visibles para Administrativo y Administrador de sistema.

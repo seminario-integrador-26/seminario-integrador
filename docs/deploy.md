@@ -19,6 +19,13 @@ host hace de proxy con TLS hacia `127.0.0.1:8080`.
    **Node ≥ 24.22.1** y corta el build si la base no las trae (antes de tocar los
    contenedores). `deploy.sh` construye con `--pull`; si igual corta, esperar a
    que salga la imagen oficial o forzar `docker compose -f docker-compose.prod.yml build --pull --no-cache`.
+5. **Deploy del renombre Evento → Novedad (migraciones `2026_12_13_*`).** Los
+   jobs que queden en la cola guardan las clases viejas (`EventoRegistrado`,
+   `Evento`) y fallarían: deployar con la cola vacía (que no haya
+   notificaciones pendientes en Administración → Notificaciones, o
+   `php artisan queue:work --stop-when-empty` antes). La migración renombra
+   tablas y columnas (rápido, sin copiar datos) y convierte las erratas y
+   ampliaciones en novedades; `deploy.sh` hace el backup previo.
 
 ## Deploy
 
@@ -36,7 +43,7 @@ lo cargado desde la UI), caché de config/rutas/vistas, reinicio de `web` y
 > **Corte de servicio:** al recrear `app` hay unos segundos sin respuesta. Para
 > no cortar una guardia en medio de una carga, deployar en un horario acordado
 > con el centro de monitoreo. Las migraciones del proyecto son aditivas (columnas
-> y tablas nuevas, vista `eventos_vigentes`), sin bloqueos largos.
+> y tablas nuevas, vista `novedades_vigentes`), sin bloqueos largos.
 
 ## Primer deploy con esta versión (pasos únicos)
 
@@ -70,7 +77,7 @@ MAIL_SCHEME=            # en lugar de MAIL_ENCRYPTION
    ```bash
    docker compose -f docker-compose.prod.yml exec app php artisan telegram:chats
    ```
-   Cargarlos en Administración → Notificaciones y asociar los tipos de evento
+   Cargarlos en Administración → Notificaciones y asociar los tipos de novedad
    de cada grupo (no vienen sembrados).
 5. **Logo** (opcional): `public/images/logo-municipalidad.png` en el repo; sin
    él el reporte de turno sale sin logo.
@@ -79,11 +86,11 @@ MAIL_SCHEME=            # en lugar de MAIL_ENCRYPTION
 
 - [ ] `deploy.sh` terminó con `Ghostscript ... (PDF/A OK)` y `/login -> HTTP 200`.
 - [ ] Login con el Administrador de sistema.
-- [ ] Como Supervisor: registrar una Apertura de turno, registrar un evento de un tipo con grupo
+- [ ] Como Supervisor: registrar una Apertura de turno, registrar una novedad de un tipo con grupo
       asociado → llega a Telegram y el detalle muestra la notificación enviada.
 - [ ] Registrar el Cierre de turno → Reportes → descargar el Libro de guardia en PDF.
-- [ ] Eventos → exportar `.xlsx`; Análisis y Mapa cargan.
-- [ ] API: `curl -H "Authorization: Bearer <token>" https://atalayavm.duckdns.org/api/v1/eventos`.
+- [ ] Novedades → exportar `.xlsx`; Análisis y Mapa cargan.
+- [ ] API: `curl -H "Authorization: Bearer <token>" https://atalayavm.duckdns.org/api/v1/novedades`.
 
 Logs: `docker compose -f docker-compose.prod.yml logs --tail=100 app queue web`
 y `storage/logs/laravel.log` dentro del contenedor `app`.
@@ -105,6 +112,6 @@ y `storage/logs/laravel.log` dentro del contenedor `app`.
 ## No hacer
 
 - `restart app` solo: nginx (`web`) queda con la IP vieja → 502. Usar `deploy.sh`.
-- Correr `EventoDemoSeeder` o `GrupoInteresadoSeeder` en producción (son de
+- Correr `NovedadDemoSeeder` o `GrupoInteresadoSeeder` en producción (son de
   desarrollo).
 - `migrate:fresh` / `db:wipe` en producción.

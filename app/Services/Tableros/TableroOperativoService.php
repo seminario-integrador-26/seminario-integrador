@@ -2,9 +2,9 @@
 
 namespace App\Services\Tableros;
 
-use App\Models\Evento;
-use App\Models\GrupoEvento;
+use App\Models\GrupoNovedad;
 use App\Models\Notificacion;
+use App\Models\Novedad;
 use App\Services\LibroGuardiaService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
  *
  * Mismos criterios que las estadísticas: solo novedades vigentes (con las
  * erratas aplicadas) de tipos cuantificables (RN4). El feed y la salud de las
- * notificaciones sí muestran todo lo registrado, también los eventos internos.
+ * notificaciones sí muestran todo lo registrado, también las novedades internas.
  * Las comparaciones históricas se agregan en PHP sobre una sola lectura, sin
  * funciones de fecha propias de un motor (igual que AnalisisService).
  */
@@ -32,7 +32,7 @@ class TableroOperativoService
 
     public const FEED = 10;
 
-    /** Hora de inicio de cada franja (Evento::FRANJAS); cada una dura 8 h. */
+    /** Hora de inicio de cada franja (Novedad::FRANJAS); cada una dura 8 h. */
     public const INICIO_FRANJA = ['manana' => 6, 'tarde' => 14, 'noche' => 22];
 
     private const HORAS_FRANJA = 8;
@@ -47,9 +47,9 @@ class TableroOperativoService
         $ahora = now();
         // Una sola lectura para la última hora, el turno y las últimas 24 h.
         $historico = $this->cuantificables()
-            ->where('eventos.fecha_hora', '>=', $ahora->copy()->subWeeks(self::SEMANAS_COMPARACION)->subDay())
-            ->where('eventos.fecha_hora', '<=', $ahora)
-            ->get(['eventos.fecha_hora', 'grupos_evento.codigo as categoria'])
+            ->where('novedades.fecha_hora', '>=', $ahora->copy()->subWeeks(self::SEMANAS_COMPARACION)->subDay())
+            ->where('novedades.fecha_hora', '<=', $ahora)
+            ->get(['novedades.fecha_hora', 'grupos_novedad.codigo as categoria'])
             ->map(fn ($e) => ['fecha' => Carbon::parse($e->fecha_hora), 'categoria' => $e->categoria]);
 
         return [
@@ -127,7 +127,7 @@ class TableroOperativoService
 
         return [
             'abierto' => $apertura !== null,
-            'franja' => Evento::FRANJAS[$franja],
+            'franja' => Novedad::FRANJAS[$franja],
             'dia' => ucfirst($inicio->translatedFormat('l')),
             'grupo_guardia' => $apertura?->grupo_guardia,
             'desde' => $desde->format('d/m H:i'),
@@ -140,7 +140,7 @@ class TableroOperativoService
     }
 
     /**
-     * KPI 3: distribución por grupo de evento en las últimas 24 horas.
+     * KPI 3: distribución por grupo de novedad en las últimas 24 horas.
      *
      * @param  Collection<int, array{fecha: Carbon, categoria: string}>  $historico
      * @return list<array{clave: string, nombre: string, cantidad: int, porcentaje: float}>
@@ -151,7 +151,7 @@ class TableroOperativoService
         $total = $ultimas->count();
         $porGrupo = $ultimas->countBy('categoria');
 
-        return collect(GrupoEvento::opciones())
+        return collect(GrupoNovedad::opciones())
             ->map(fn (string $nombre, string $clave) => [
                 'clave' => $clave,
                 'nombre' => $nombre,
@@ -186,14 +186,14 @@ class TableroOperativoService
             'canal' => config('notificaciones.canal'),
             'ultimas_fallidas' => (clone $delDia)
                 ->where('estado', Notificacion::ESTADO_FALLIDA)
-                ->with(['grupoInteresado:id,nombre', 'evento:id,fecha_hora'])
+                ->with(['grupoInteresado:id,nombre', 'novedad:id,fecha_hora'])
                 ->latest('id')
                 ->limit(5)
                 ->get()
                 ->map(fn (Notificacion $n) => [
                     'id' => $n->id,
-                    'evento_id' => $n->evento_id,
-                    'codigo' => $n->evento?->codigo(),
+                    'novedad_id' => $n->novedad_id,
+                    'codigo' => $n->novedad?->codigo(),
                     'grupo' => $n->grupoInteresado?->nombre,
                     'error' => $n->error,
                     'hora' => $n->created_at->format('H:i'),
@@ -210,24 +210,24 @@ class TableroOperativoService
      */
     public function feed(): array
     {
-        return Evento::vigentes()
+        return Novedad::vigentes()
             ->with([
-                'tipoEvento:id,nombre,grupo_evento_id',
-                'tipoEvento.grupoEvento:id,codigo,nombre',
+                'tipoNovedad:id,nombre,grupo_novedad_id',
+                'tipoNovedad.grupoNovedad:id,codigo,nombre',
                 'puntoMonitoreo:id,codigo,nombre',
-                'notificaciones:id,evento_id,estado',
+                'notificaciones:id,novedad_id,estado',
             ])
             ->orderByDesc('id')
             ->limit(self::FEED)
             ->get()
-            ->map(fn (Evento $e) => [
+            ->map(fn (Novedad $e) => [
                 'id' => $e->id,
                 'codigo' => $e->codigo(),
                 'fecha' => $e->fecha_hora->format('d/m'),
                 'hora' => $e->fecha_hora->format('H:i'),
-                'tipo' => $e->tipoEvento->nombre,
-                'categoria' => $e->tipoEvento->grupoEvento->codigo,
-                'categoria_nombre' => $e->tipoEvento->grupoEvento->nombre,
+                'tipo' => $e->tipoNovedad->nombre,
+                'categoria' => $e->tipoNovedad->grupoNovedad->codigo,
+                'categoria_nombre' => $e->tipoNovedad->grupoNovedad->nombre,
                 'punto' => $e->puntoMonitoreo?->codigo,
                 'punto_nombre' => $e->puntoMonitoreo?->nombre,
                 'notificacion' => self::estadoResumido($e->notificaciones->pluck('estado')),
@@ -278,13 +278,13 @@ class TableroOperativoService
     }
 
     /**
-     * @return Builder<Evento>
+     * @return Builder<Novedad>
      */
     private function cuantificables(): Builder
     {
-        return Evento::vigentes()
-            ->join('tipos_evento', 'tipos_evento.id', '=', 'eventos.tipo_evento_id')
-            ->join('grupos_evento', 'grupos_evento.id', '=', 'tipos_evento.grupo_evento_id')
-            ->where('tipos_evento.es_cuantificable', true);
+        return Novedad::vigentes()
+            ->join('tipos_novedad', 'tipos_novedad.id', '=', 'novedades.tipo_novedad_id')
+            ->join('grupos_novedad', 'grupos_novedad.id', '=', 'tipos_novedad.grupo_novedad_id')
+            ->where('tipos_novedad.es_cuantificable', true);
     }
 }

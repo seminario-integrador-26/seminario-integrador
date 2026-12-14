@@ -229,10 +229,10 @@ export default function Index({ filtros, analisis: a, categorias, intervaloRefre
     // US-022: actualización automática y manual, solo de los datos.
     const actualizar = useCallback(() => {
         // Inertia v2 no tiene onException por visita: un error de red solo
-        // dispara el evento global `exception`. Se escucha mientras dura esta
+        // dispara la novedad global `exception`. Se escucha mientras dura esta
         // actualización; preventDefault evita el error sin capturar en consola.
-        const dejarDeEscuchar = router.on('exception', (evento) => {
-            evento.preventDefault();
+        const dejarDeEscuchar = router.on('exception', (novedad) => {
+            novedad.preventDefault();
             setError('Sin conexión con el servidor. Se reintentará en el próximo ciclo.');
         });
 
@@ -261,10 +261,10 @@ export default function Index({ filtros, analisis: a, categorias, intervaloRefre
         return () => clearInterval(id);
     }, [actualizar, intervaloRefresco]);
 
-    // US-021: drill-down a la consulta de eventos manteniendo los filtros.
-    const verEventos = (params: Record<string, string | string[]>) =>
+    // US-021: drill-down a la consulta de novedades manteniendo los filtros.
+    const verNovedades = (params: Record<string, string | string[]>) =>
         router.visit(
-            route('eventos.index', {
+            route('novedades.index', {
                 desde: a.periodo.desde,
                 hasta: a.periodo.hasta,
                 categorias: seleccionadas,
@@ -380,7 +380,7 @@ export default function Index({ filtros, analisis: a, categorias, intervaloRefre
                         </p>
                     )}
 
-                    {/* US-015: KPIs (clic = desglose en la consulta de eventos). */}
+                    {/* US-015: KPIs (clic = desglose en la consulta de novedades). */}
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                         {([
                             ['Novedades del mes', a.kpis.mes, 'vs. mismo tramo del mes anterior', { desde: inicioMes, hasta: hoy }],
@@ -389,7 +389,7 @@ export default function Index({ filtros, analisis: a, categorias, intervaloRefre
                             <button
                                 key={titulo}
                                 type="button"
-                                onClick={() => verEventos(rangoKpi)}
+                                onClick={() => verNovedades(rangoKpi)}
                                 className="border border-atalaya-border bg-atalaya-surface p-5 text-left hover:border-atalaya-cyan"
                             >
                                 <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-atalaya-text-dim">{titulo}</p>
@@ -408,7 +408,7 @@ export default function Index({ filtros, analisis: a, categorias, intervaloRefre
                                     <li key={c.clave}>
                                         <button
                                             type="button"
-                                            onClick={() => verEventos({ categorias: [c.clave] })}
+                                            onClick={() => verNovedades({ categorias: [c.clave] })}
                                             className="flex w-full items-center justify-between gap-3 text-sm hover:text-atalaya-cyan"
                                         >
                                             <span className="text-atalaya-text-muted">{c.nombre}</span>
@@ -432,7 +432,7 @@ export default function Index({ filtros, analisis: a, categorias, intervaloRefre
                                         <BarChart
                                             data={a.ultimos_meses}
                                             margin={{ top: 16, right: 4, left: -28 }}
-                                            onClick={clicEnBarra((m: Tramo) => verEventos({ desde: m.desde, hasta: m.hasta, categorias: [clave] }))}
+                                            onClick={clicEnBarra((m: Tramo) => verNovedades({ desde: m.desde, hasta: m.hasta, categorias: [clave] }))}
                                         >
                                             <CartesianGrid vertical={false} stroke={TINTA.grilla} />
                                             <XAxis dataKey="etiqueta" {...ejeProps} tickFormatter={(v: string) => v.slice(0, 3)} />
@@ -476,7 +476,7 @@ export default function Index({ filtros, analisis: a, categorias, intervaloRefre
                                             data={a.tendencia}
                                             margin={{ top: 8, right: 28, left: -20 }}
                                             onClick={clicEnBarra((t: Tramo) =>
-                                                verEventos({ desde: t.desde, hasta: t.hasta, ...(clave !== 'total' && { categorias: [clave] }) }),
+                                                verNovedades({ desde: t.desde, hasta: t.hasta, ...(clave !== 'total' && { categorias: [clave] }) }),
                                             )}
                                         >
                                             <CartesianGrid vertical={false} stroke={TINTA.grilla} />
@@ -530,7 +530,7 @@ export default function Index({ filtros, analisis: a, categorias, intervaloRefre
                                             <button
                                                 type="button"
                                                 onClick={() =>
-                                                    verEventos(vistaRanking === 'barrio' ? { barrio_id: r.clave } : { punto_monitoreo_id: r.clave })
+                                                    verNovedades(vistaRanking === 'barrio' ? { barrio_id: r.clave } : { punto_monitoreo_id: r.clave })
                                                 }
                                                 className="w-full text-left hover:text-atalaya-cyan"
                                             >
@@ -566,7 +566,7 @@ export default function Index({ filtros, analisis: a, categorias, intervaloRefre
                                     data={a.franja_horaria}
                                     margin={{ top: 20, right: 4, left: -24 }}
                                     onClick={clicEnBarra((h: Hora) =>
-                                        verEventos({ hora_desde: `${h.etiqueta}:00`, hora_hasta: `${h.etiqueta}:59` }),
+                                        verNovedades({ hora_desde: `${h.etiqueta}:00`, hora_hasta: `${h.etiqueta}:59` }),
                                     )}
                                 >
                                     <CartesianGrid vertical={false} stroke={TINTA.grilla} />

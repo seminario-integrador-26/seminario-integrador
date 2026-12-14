@@ -2,24 +2,24 @@
 
 namespace App\Listeners;
 
-use App\Events\EventoRegistrado;
+use App\Events\NovedadRegistrada;
 use App\Services\NotificacionService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
 /**
- * Escucha EventoRegistrado y despacha la notificación a los grupos interesados
+ * Escucha NovedadRegistrada y despacha la notificación a los grupos interesados
  * (US-006). La lógica vive en NotificacionService.
  *
- * ShouldQueue: corre en cola -> el registro del evento responde rápido y no
+ * ShouldQueue: corre en cola -> el registro de la novedad responde rápido y no
  * se ve afectado si WhatsApp está lento o caído.
- * Registrado en EventServiceProvider (evento -> listener).
+ * Registrado en EventServiceProvider (novedad -> listener).
  */
 class NotificarInteresadosListener implements ShouldQueue
 {
     public function __construct(private readonly NotificacionService $notificaciones) {}
 
-    public function handle(EventoRegistrado $event): void
+    public function handle(NovedadRegistrada $event): void
     {
-        $this->notificaciones->notificarEvento($event->evento);
+        $this->notificaciones->notificarNovedad($event->novedad);
     }
 }

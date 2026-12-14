@@ -1,7 +1,7 @@
 <?php
 
 /*
- * US-006 / US-007: notificación automática al registrar un evento.
+ * US-006 / US-007: notificación automática al registrar una novedad.
  *
  * canal: 'log' (desarrollo/demo, no envía nada: escribe en el log),
  *        'telegram' (Telegram Bot API, gratuita) o

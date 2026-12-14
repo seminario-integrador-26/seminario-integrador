@@ -1,7 +1,7 @@
 /**
  * Colores compartidos de los catálogos, por código.
  *
- * - Grupos de evento (GrupoEvento.codigo): única fuente del semáforo (mapa,
+ * - Grupos de novedad (GrupoNovedad.codigo): única fuente del semáforo (mapa,
  *   Dashboard, estadísticas). El color nunca es la única pista: el nombre va siempre escrito.
  * - Tipos de PM (TipoPuntoMonitoreo.codigo): única fuente de los marcadores de
  *   cámaras (Dashboard, Mapa y el mapa de puntos de los formularios). Elegidos

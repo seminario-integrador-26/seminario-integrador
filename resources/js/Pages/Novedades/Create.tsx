@@ -17,13 +17,13 @@ import type {
     Opciones,
     PageProps,
     PuntoMapa,
-    TipoEventoOpcion,
+    TipoNovedadOpcion,
 } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 
 interface Props {
-    tipos: TipoEventoOpcion[];
+    tipos: TipoNovedadOpcion[];
     categorias: Opciones;
     puntos: PuntoMapa[];
     /** PM precargado al llegar desde el mapa (?punto_monitoreo_id=X). */
@@ -37,8 +37,8 @@ interface Props {
     gruposGuardia: number[];
 }
 
-type FormEvento = {
-    tipo_evento_id: string;
+type FormNovedad = {
+    tipo_novedad_id: string;
     fecha: string;
     hora: string;
     punto_monitoreo_id: number | null;
@@ -62,7 +62,7 @@ function Obligatorio() {
     return <span className="text-atalaya-crimson"> *</span>;
 }
 
-/** Qué conviene anotar en la descripción de los eventos de turno. */
+/** Qué conviene anotar en la descripción de las novedades de turno. */
 const AYUDA_DESCRIPCION: Record<string, string> = {
     'Apertura de turno': 'Personal presente en la guardia.',
     'Cierre de turno': 'Novedades pendientes para el turno siguiente.',
@@ -82,7 +82,7 @@ const franjaDeHora = (hora: string) => {
 // Hora local actual (HH:MM).
 const horaActual = () => new Date().toTimeString().slice(0, 5);
 
-const esApertura = (t: TipoEventoOpcion) =>
+const esApertura = (t: TipoNovedadOpcion) =>
     t.sin_camara && t.nombre === 'Apertura de turno';
 
 export default function Create({
@@ -96,8 +96,8 @@ export default function Create({
     gruposGuardia,
     turno,
 }: Props) {
-    const { data, setData, post, processing, errors, reset } = useForm<FormEvento>({
-        tipo_evento_id: '',
+    const { data, setData, post, processing, errors, reset } = useForm<FormNovedad>({
+        tipo_novedad_id: '',
         fecha: hoy(),
         hora: '',
         // Precargado cuando se llega desde un PM del mapa del panel.
@@ -114,14 +114,14 @@ export default function Create({
     // El turno se preselecciona por la hora hasta que el Supervisor lo cambia a mano.
     const [franjaElegida, setFranjaElegida] = useState(false);
 
-    // Todo evento pertenece a un turno: sin turno abierto solo se puede
+    // Todo novedad pertenece a un turno: sin turno abierto solo se puede
     // registrar la Apertura, y con uno abierto no se abre otro.
     const tipos = todosLosTipos.filter((t) =>
         turno ? !esApertura(t) : esApertura(t),
     );
 
     const tipoSeleccionado = tipos.find(
-        (t) => String(t.id) === String(data.tipo_evento_id),
+        (t) => String(t.id) === String(data.tipo_novedad_id),
     );
     const requiereUbicacion = Boolean(tipoSeleccionado?.requiere_ubicacion);
     // Apertura y Cierre de turno no tienen cámara: no se pide PM.
@@ -132,7 +132,7 @@ export default function Create({
     // Sin PM la dirección es obligatoria si el tipo exige ubicación; con PM es
     // opcional (la novedad suele no estar justo donde está la cámara).
     const direccionObligatoria = requiereUbicacion && !hayPunto;
-    // Apertura y Cierre de turno se registran como cualquier evento: lo que
+    // Apertura y Cierre de turno se registran como cualquier novedad: lo que
     // antes pedía la tarjeta de turno va en la descripción.
     const ayudaDescripcion = AYUDA_DESCRIPCION[tipoSeleccionado?.nombre ?? ''];
 
@@ -146,7 +146,7 @@ export default function Create({
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
-        post(route('eventos.store'), {
+        post(route('novedades.store'), {
             // Con errores se queda donde está (al lado del campo); al registrar
             // vuelve arriba, donde aparece la confirmación.
             preserveScroll: (page) => Object.keys(page.props.errors).length > 0,
@@ -169,14 +169,14 @@ export default function Create({
 
             <div className="py-12">
                 <div className="mx-auto max-w-7xl space-y-4 px-4 sm:px-6 lg:px-8">
-                    {flash?.eventoRegistrado ? (
+                    {flash?.novedadRegistrada ? (
                         <Alert variant="success">
                             {flash.success} Ya podés cargar el siguiente.{' '}
                             <Link
-                                href={route('eventos.show', flash.eventoRegistrado)}
+                                href={route('novedades.show', flash.novedadRegistrada)}
                                 className="font-bold underline underline-offset-2 hover:text-white"
                             >
-                                Ver novedad #{flash.eventoRegistrado}
+                                Ver novedad #{flash.novedadRegistrada}
                             </Link>
                         </Alert>
                     ) : (
@@ -202,22 +202,22 @@ export default function Create({
                         {/* En pantalla ancha, la descripción crece hasta la base del mapa. */}
                         <div className="space-y-6 lg:col-span-2 lg:flex lg:flex-col">
                             <div>
-                                <InputLabel htmlFor="tipo_evento_id">
+                                <InputLabel htmlFor="tipo_novedad_id">
                                     Tipo de novedad
                                     <Obligatorio />
                                 </InputLabel>
                                 <Select
-                                    id="tipo_evento_id"
+                                    id="tipo_novedad_id"
                                     buscable
                                     className="mt-1"
-                                    value={data.tipo_evento_id}
+                                    value={data.tipo_novedad_id}
                                     onChange={(e) => {
                                         const tipo = tipos.find(
                                             (t) => String(t.id) === e.target.value,
                                         );
                                         setData((d) => ({
                                             ...d,
-                                            tipo_evento_id: e.target.value,
+                                            tipo_novedad_id: e.target.value,
                                             ...(tipo?.sin_camara && {
                                                 punto_monitoreo_id: null,
                                                 barrio_id: '',
@@ -258,7 +258,7 @@ export default function Create({
                                 </Select>
                                 <InputError
                                     className="mt-2"
-                                    message={errors.tipo_evento_id}
+                                    message={errors.tipo_novedad_id}
                                 />
                             </div>
 

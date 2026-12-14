@@ -28,19 +28,23 @@ habilidad → `403`.
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/api/v1/eventos` | Eventos paginados, del más reciente al más antiguo |
-| GET | `/api/v1/eventos/{id}` | Un evento |
+| GET | `/api/v1/novedades` | Novedades paginadas, de la más reciente a la más antigua |
+| GET | `/api/v1/novedades/{id}` | Una novedad |
 | GET | `/api/v1/estadisticas/mensual/{anio}/{mes}` | Estadística de un mes (igual que la pantalla) |
 | GET | `/api/v1/estadisticas/anual/{anio}` | Estadística de un año |
 
-Filtros de `/eventos` (todos opcionales, se combinan): `desde`, `hasta`
+**Rutas viejas (deprecadas).** Hasta 2026-12-13 la API usaba `/api/v1/eventos`
+y `/api/v1/eventos/{id}`: siguen respondiendo exactamente igual que
+`/novedades` para no romper a quien ya la consume, pero conviene migrar.
+
+Filtros de `/novedades` (todos opcionales, se combinan): `desde`, `hasta`
 (`AAAA-MM-DD`), `categoria` (`prevencion`, `convivencia_urbana`,
 `seguridad_publica`, `informativo`), `jurisdiccion` (`municipal`,
 `provincial`), `punto` (código del PM), `por_pagina` (1–100, por defecto 50).
 
 ## Qué se publica
 
-Por evento: id, fecha, hora, categoría, tipo, si es cuantificable, el punto
+Por novedad: id, fecha, hora, categoría, tipo, si es cuantificable, el punto
 de monitoreo (código, nombre, jurisdicción, coordenadas) y si tiene fe de
 errata. **No** se publican la descripción libre ni quién lo registró, porque
 pueden contener datos personales.

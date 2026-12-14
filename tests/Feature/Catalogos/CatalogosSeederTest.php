@@ -3,11 +3,11 @@
 namespace Tests\Feature\Catalogos;
 
 use App\Models\Barrio;
-use App\Models\GrupoEvento;
+use App\Models\GrupoNovedad;
 use App\Models\PuntoMonitoreo;
-use App\Models\TipoEvento;
+use App\Models\TipoNovedad;
 use Database\Seeders\PuntoMonitoreoSeeder;
-use Database\Seeders\TipoEventoSeeder;
+use Database\Seeders\TipoNovedadSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,29 +21,29 @@ class CatalogosSeederTest extends TestCase
 
     public function test_carga_los_grupos_y_tipos_del_registro_de_intervenciones(): void
     {
-        $this->seed(TipoEventoSeeder::class);
+        $this->seed(TipoNovedadSeeder::class);
 
         $this->assertSame(
             ['policia' => 'Policía', 'guardia_local' => 'Guardia Local', 'internos' => 'Internos'],
-            GrupoEvento::opciones(),
+            GrupoNovedad::opciones(),
         );
-        $this->assertSame(42, TipoEvento::count());
+        $this->assertSame(42, TipoNovedad::count());
         // "Otros" existe en los tres grupos: el nombre es único por grupo, no global.
-        $this->assertSame(3, TipoEvento::where('nombre', 'Otros')->count());
-        $this->assertFalse(TipoEvento::where('nombre', 'Apertura de turno')->value('es_cuantificable'));
-        $this->assertTrue(TipoEvento::where('nombre', 'Oficios judiciales')->value('es_cuantificable'));
-        $this->assertFalse(TipoEvento::where('nombre', 'Oficios judiciales')->value('requiere_ubicacion'));
+        $this->assertSame(3, TipoNovedad::where('nombre', 'Otros')->count());
+        $this->assertFalse(TipoNovedad::where('nombre', 'Apertura de turno')->value('es_cuantificable'));
+        $this->assertTrue(TipoNovedad::where('nombre', 'Oficios judiciales')->value('es_cuantificable'));
+        $this->assertFalse(TipoNovedad::where('nombre', 'Oficios judiciales')->value('requiere_ubicacion'));
     }
 
     public function test_resembrar_no_pisa_los_cambios_hechos_en_un_tipo(): void
     {
-        $this->seed(TipoEventoSeeder::class);
-        TipoEvento::where('nombre', 'Robos')->update(['requiere_ubicacion' => false]);
+        $this->seed(TipoNovedadSeeder::class);
+        TipoNovedad::where('nombre', 'Robos')->update(['requiere_ubicacion' => false]);
 
-        $this->seed(TipoEventoSeeder::class);
+        $this->seed(TipoNovedadSeeder::class);
 
-        $this->assertSame(42, TipoEvento::count());
-        $this->assertFalse(TipoEvento::where('nombre', 'Robos')->value('requiere_ubicacion'));
+        $this->assertSame(42, TipoNovedad::count());
+        $this->assertFalse(TipoNovedad::where('nombre', 'Robos')->value('requiere_ubicacion'));
     }
 
     public function test_carga_los_puntos_del_mapa_con_tipo_y_barrio(): void

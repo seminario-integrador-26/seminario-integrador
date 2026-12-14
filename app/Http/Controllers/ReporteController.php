@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\BuscarEventosRequest;
+use App\Http\Requests\BuscarNovedadesRequest;
 use App\Models\AuditoriaAcceso;
-use App\Models\Evento;
+use App\Models\Novedad;
 use App\Services\Auth\AuditoriaAccesoService;
 use App\Services\LibroGuardiaService;
 use App\Services\ReporteService;
@@ -15,7 +15,7 @@ use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
- * US-012 (Libro de guardia en PDF) y US-013 (planilla de eventos). Permiso
+ * US-012 (Libro de guardia en PDF) y US-013 (planilla de novedades). Permiso
  * reportes.exportar (Administrativo y Administrador de sistema).
  * Controller fino: los datos los arma ReporteService y el archivo lo genera
  * ExportacionService (ExportadorFactory). Cada descarga queda auditada (US-026).
@@ -43,18 +43,18 @@ class ReporteController extends Controller
 
     public function guardiaPdf(Request $request, int $apertura): HttpResponse
     {
-        $evento = Evento::vigentes()->findOrFail($apertura);
+        $novedad = Novedad::vigentes()->findOrFail($apertura);
 
         try {
-            $reporte = $this->reportes->pdfDeGuardia($evento, $request->user());
+            $reporte = $this->reportes->pdfDeGuardia($novedad, $request->user());
         } catch (DomainException $e) {
             return back()->with('error', $e->getMessage());
         }
 
         $this->auditoria->registrarAccion(
-            AuditoriaAcceso::EVENTO_REPORTE_PDF,
+            AuditoriaAcceso::ACCION_REPORTE_PDF,
             $request->user(),
-            "Libro de guardia en PDF desde la apertura #{$evento->id}.",
+            "Libro de guardia en PDF desde la apertura #{$novedad->id}.",
         );
 
         return response($reporte['contenido'], 200, [
@@ -64,20 +64,20 @@ class ReporteController extends Controller
     }
 
     /**
-     * US-013: planilla de eventos en .xlsx o .xls (la ruta restringe el formato).
+     * US-013: planilla de novedades en .xlsx o .xls (la ruta restringe el formato).
      */
-    public function eventosPlanilla(BuscarEventosRequest $request, string $formato): HttpResponse
+    public function novedadesPlanilla(BuscarNovedadesRequest $request, string $formato): HttpResponse
     {
         $filtros = $request->validated();
 
         try {
-            $planilla = $this->reportes->planillaDeEventos($filtros, $request->user(), $formato);
+            $planilla = $this->reportes->planillaDeNovedades($filtros, $request->user(), $formato);
         } catch (DomainException $e) {
             return response($e->getMessage(), 422);
         }
 
         $this->auditoria->registrarAccion(
-            AuditoriaAcceso::EVENTO_EXPORTACION,
+            AuditoriaAcceso::ACCION_EXPORTACION,
             $request->user(),
             mb_substr("Exportación .{$formato} de {$planilla['cantidad']} novedad(es). Filtros: "
                 .($filtros ? json_encode($filtros, JSON_UNESCAPED_UNICODE) : 'ninguno'), 0, 500),
@@ -88,7 +88,7 @@ class ReporteController extends Controller
                 ? 'application/vnd.ms-excel'
                 : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Content-Disposition' => 'attachment; filename="'.$planilla['nombre'].'"',
-            'X-Cantidad-Eventos' => (string) $planilla['cantidad'],
+            'X-Cantidad-Novedades' => (string) $planilla['cantidad'],
         ]);
     }
 }

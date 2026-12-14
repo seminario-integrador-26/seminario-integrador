@@ -3,15 +3,14 @@
 namespace Tests\Feature\Reportes;
 
 use App\Models\AuditoriaAcceso;
-use App\Models\Errata;
-use App\Models\Evento;
-use App\Models\GrupoEvento;
-use App\Models\TipoEvento;
+use App\Models\GrupoNovedad;
+use App\Models\Novedad;
+use App\Models\TipoNovedad;
 use App\Models\User;
 use App\Services\RegistroIntervencionesService;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
-use Database\Seeders\TipoEventoSeeder;
+use Database\Seeders\TipoNovedadSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -33,7 +32,7 @@ class RegistroIntervencionesTest extends TestCase
     {
         parent::setUp();
 
-        $this->seed([RoleSeeder::class, PermissionSeeder::class, TipoEventoSeeder::class]);
+        $this->seed([RoleSeeder::class, PermissionSeeder::class, TipoNovedadSeeder::class]);
         $this->travelTo(Carbon::parse('2026-11-24 10:00:00'));
 
         $this->supervisor = User::factory()->create()->assignRole('Supervisor');
@@ -41,16 +40,16 @@ class RegistroIntervencionesTest extends TestCase
 
     private function tipo(string $grupo, string $nombre): int
     {
-        return TipoEvento::where('nombre', $nombre)
-            ->where('grupo_evento_id', GrupoEvento::where('codigo', $grupo)->value('id'))
+        return TipoNovedad::where('nombre', $nombre)
+            ->where('grupo_novedad_id', GrupoNovedad::where('codigo', $grupo)->value('id'))
             ->value('id');
     }
 
-    private function novedad(string $grupo, string $tipo, string $fechaHora): Evento
+    private function novedad(string $grupo, string $tipo, string $fechaHora): Novedad
     {
-        return Evento::factory()->create([
+        return Novedad::factory()->create([
             'usuario_id' => $this->supervisor->id,
-            'tipo_evento_id' => $this->tipo($grupo, $tipo),
+            'tipo_novedad_id' => $this->tipo($grupo, $tipo),
             'fecha_hora' => $fechaHora,
         ]);
     }
@@ -82,10 +81,10 @@ class RegistroIntervencionesTest extends TestCase
         $this->novedad('guardia_local', 'Otros', '2026-10-15 12:00:00');
         $this->novedad('guardia_local', 'Camiones en zona prohibida', '2026-10-15 12:00:00');
         $this->novedad('internos', 'Oficios judiciales', '2026-10-02 09:00:00');
-        // No cuentan: otro mes y eventos internos del libro de guardia.
+        // No cuentan: otro mes y novedades internas del libro de guardia.
         $this->novedad('policia', 'Robos', '2026-09-30 23:59:59');
         $this->novedad('policia', 'Robos', '2026-11-01 00:00:00');
-        $this->novedad('internos', TipoEvento::APERTURA_TURNO, '2026-10-01 06:00:00');
+        $this->novedad('internos', TipoNovedad::APERTURA_TURNO, '2026-10-01 06:00:00');
 
         $respuesta = $this->actingAs($this->supervisor)
             ->get(route('intervenciones.descargar', ['anio' => 2026, 'mes' => 10]))
@@ -117,22 +116,19 @@ class RegistroIntervencionesTest extends TestCase
         $this->assertEquals(6, $hoja->getCell('AG48')->getCalculatedValue());
 
         $this->assertDatabaseHas('auditoria_accesos', [
-            'evento' => AuditoriaAcceso::EVENTO_EXPORTACION,
+            'accion' => AuditoriaAcceso::ACCION_EXPORTACION,
             'user_id' => $this->supervisor->id,
         ]);
     }
 
     public function test_cuenta_el_tipo_vigente_despues_de_la_fe_de_errata(): void
     {
-        $evento = $this->novedad('policia', 'Robos', '2026-10-05 10:00:00');
-        Errata::create([
-            'evento_id' => $evento->id,
-            'usuario_id' => $this->supervisor->id,
-            'campo_corregido' => 'tipo_evento_id',
-            'valor_anterior' => (string) $evento->tipo_evento_id,
+        $novedad = $this->novedad('policia', 'Robos', '2026-10-05 10:00:00');
+        Novedad::factory()->errataSobre($novedad, 'Era un hurto.', [
+            'campo_corregido' => 'tipo_novedad_id',
+            'valor_anterior' => (string) $novedad->tipo_novedad_id,
             'valor_nuevo' => (string) $this->tipo('policia', 'Hurtos'),
-            'motivo' => 'Era un hurto.',
-        ]);
+        ])->create(['usuario_id' => $this->supervisor->id]);
 
         $conteos = app(RegistroIntervencionesService::class)->conteos(2026, 10);
 

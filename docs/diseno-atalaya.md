@@ -39,11 +39,11 @@ La paleta se estructura a partir del contraste cromático de los instrumentos de
   - Estructura *Double-Bezel* táctica: contenedor exterior con borde `1px solid #1E3A5F` y tarjeta interior `#0B1C30` con relieve de luz interior `shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]`.
   - Radio de curvatura sutil y uniforme (`rounded-xl` / 12px) que suaviza la tensión visual sin perder el rigor técnico.
 - **Tipografía y Legibilidad:**
-  - Tipografía sans-serif de alta legibilidad (`Geist` / `Plus Jakarta Sans`) combinada con `Geist Mono` para coordenadas, IDs de eventos e índices de turnos.
+  - Tipografía sans-serif de alta legibilidad (`Geist` / `Plus Jakarta Sans`) combinada con `Geist Mono` para coordenadas, IDs de novedades e índices de turnos.
 - **Distribución:**
   - Panel izquierdo colapsable con estado de puntos de monitoreo y cámaras.
   - Centro dominado por el mapa oscuro táctico (Leaflet con cartografía invertida / Stamen Toner / Carto Dark).
-  - Panel derecho con feed de eventos en vivo y KPIs en tiempo real.
+  - Panel derecho con feed de novedades en vivo y KPIs en tiempo real.
 - **Ventaja para el operador:** Es el estilo con menor índice de fatiga visual a lo largo de turnos de 8 a 12 horas.
 
 ---

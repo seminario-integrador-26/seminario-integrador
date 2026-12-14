@@ -3,13 +3,13 @@ import BuscadorPuntoMapa from '@/Components/BuscadorPuntoMapa';
 import TacticalMap, { type Enfoque } from '@/Components/TacticalMap';
 import TextInput from '@/Components/TextInput';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import type { EventoPanel, PageProps, PuntoMapa } from '@/types';
+import type { NovedadPanel, PageProps, PuntoMapa } from '@/types';
 import { Head, Link, usePage, usePoll } from '@inertiajs/react';
 import { Fragment, useMemo, useState } from 'react';
 
 /** Turno abierto (DashboardService::turnoVigente): última Apertura de turno sin Cierre. */
 interface TurnoVigente {
-    /** Número del evento Apertura de turno. */
+    /** Número de la novedad Apertura de turno. */
     id: number;
     /** dd/mm/aaaa */
     fecha: string;
@@ -27,9 +27,9 @@ interface TurnoVigente {
 interface Props {
     turno: TurnoVigente | null;
     /** Novedades de los últimos `diasPanel` días (parámetro del sistema). */
-    eventos: EventoPanel[];
+    novedades: NovedadPanel[];
     diasPanel: number;
-    /** Nombre del GrupoEvento => eventos cuantificables. */
+    /** Nombre del GrupoNovedad => novedades cuantificables. */
     conteoPorCategoria: Record<string, number>;
     puntosMonitoreo: PuntoMapa[];
     /** por_tipo: código de TipoPuntoMonitoreo => cantidad. */
@@ -67,7 +67,7 @@ const horaDe = (h: string, m?: string) =>
  *   14-16, 22:00-06:00            → rango horario (cruza la medianoche si hace falta)
  *   cualquier otra cosa           → texto (código, tipo, lugar, descripción, autor)
  */
-const coincide = (termino: string, ev: EventoPanel, texto: string): boolean => {
+const coincide = (termino: string, ev: NovedadPanel, texto: string): boolean => {
     const fecha = termino.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?$/);
     if (fecha) {
         const [d, m, a] = ev.fecha.split('/');
@@ -96,7 +96,7 @@ const coincide = (termino: string, ev: EventoPanel, texto: string): boolean => {
 
 export default function Dashboard({
     turno,
-    eventos,
+    novedades,
     diasPanel,
     conteoPorCategoria,
     puntosMonitoreo,
@@ -109,40 +109,40 @@ export default function Dashboard({
 
     // "En vivo": cada 30 s recarga solo turno y novedades (no el mapa ni los
     // filtros/búsqueda, que quedan como están). Las cámaras no se recargan.
-    usePoll(30_000, { only: ['turno', 'eventos', 'diasPanel', 'conteoPorCategoria'] });
+    usePoll(30_000, { only: ['turno', 'novedades', 'diasPanel', 'conteoPorCategoria'] });
 
     const [filtro, setFiltro] = useState(TODAS);
-    const [seleccionado, setSeleccionado] = useState<EventoPanel | null>(null);
+    const [seleccionado, setSeleccionado] = useState<NovedadPanel | null>(null);
 
     const [busqueda, setBusqueda] = useState('');
     // PM elegido en el buscador; `n` fuerza re-enfocar aunque sea el mismo PM.
     const [enfoque, setEnfoque] = useState<Enfoque | null>(null);
 
-    const eventosDeCategoria = useMemo(
+    const novedadesDeCategoria = useMemo(
         () =>
             filtro === TODAS
-                ? eventos
-                : eventos.filter((ev) => ev.categoria === filtro),
-        [eventos, filtro],
+                ? novedades
+                : novedades.filter((ev) => ev.categoria === filtro),
+        [novedades, filtro],
     );
 
     // Búsqueda en el feed: cada palabra tiene que coincidir (ver `coincide`),
     // sin distinguir mayúsculas ni tildes. Fechas y horas filtran por la fecha
     // y el horario de la novedad: "10/11 14-16 robo".
-    const eventosFiltrados = useMemo(() => {
+    const novedadesFiltradas = useMemo(() => {
         const terminos = normalizar(busqueda.trim()).split(/\s+/).filter(Boolean);
         if (terminos.length === 0) {
-            return eventosDeCategoria;
+            return novedadesDeCategoria;
         }
 
-        return eventosDeCategoria.filter((ev) => {
+        return novedadesDeCategoria.filter((ev) => {
             const texto = normalizar(
                 [ev.codigo, ev.tipo, ev.categoria, ev.ubicacion, ev.descripcion, ev.autor].join(' '),
             );
 
             return terminos.every((termino) => coincide(termino, ev, texto));
         });
-    }, [eventosDeCategoria, busqueda]);
+    }, [novedadesDeCategoria, busqueda]);
 
     const cambiarCategoria = (categoria: string) => {
         setFiltro(categoria);
@@ -211,7 +211,7 @@ export default function Dashboard({
                                     </div>
                                     {esSupervisor && (
                                         <Link
-                                            href={route('eventos.create')}
+                                            href={route('novedades.create')}
                                             className="shrink-0 border border-atalaya-cyan bg-atalaya-cyan/10 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-atalaya-cyan transition hover:bg-atalaya-cyan/25"
                                         >
                                             Abrir turno
@@ -224,7 +224,7 @@ export default function Dashboard({
                         {/* Novedades de los últimos días */}
                         <div className="swiss-panel flex items-center gap-3 px-4 py-2">
                             <span className="font-mono text-xl font-black leading-none text-white">
-                                {eventos.length}
+                                {novedades.length}
                             </span>
                             <div className="min-w-0 font-mono">
                                 <div className="truncate text-[10px] uppercase text-atalaya-text-muted">
@@ -245,7 +245,7 @@ export default function Dashboard({
                             </div>
                         </div>
 
-                        {/* Libro de guardia en PDF (US-012). Eventos y su Excel se consultan desde el menú. */}
+                        {/* Libro de guardia en PDF (US-012). Novedades y su Excel se consultan desde el menú. */}
                         {puedeExportar && (
                             <div className="swiss-panel flex items-center px-4 py-2 font-mono text-[10px]">
                                 <Link
@@ -282,7 +282,7 @@ export default function Dashboard({
                                             : 'border-atalaya-border text-atalaya-text-muted hover:text-white'
                                     }`}
                                 >
-                                    Todos ({eventos.length})
+                                    Todos ({novedades.length})
                                 </button>
                                 {categorias.map((categoria) => {
                                     const activo = filtro === categoria;
@@ -355,7 +355,7 @@ export default function Dashboard({
                                 </span>
                                 {esSupervisor ? (
                                     <Link
-                                        href={route('eventos.create')}
+                                        href={route('novedades.create')}
                                         className="shrink-0 border border-atalaya-cyan bg-atalaya-cyan/10 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-atalaya-cyan transition hover:bg-atalaya-cyan/25"
                                     >
                                         [ + Registrar ]
@@ -369,7 +369,7 @@ export default function Dashboard({
                             <TextInput
                                 type="search"
                                 aria-label="Buscar en el libro de guardia"
-                                placeholder={`Buscar en ${eventosDeCategoria.length} novedades (tipo, lugar, 10/11, 14:30, 14-16…)`}
+                                placeholder={`Buscar en ${novedadesDeCategoria.length} novedades (tipo, lugar, 10/11, 14:30, 14-16…)`}
                                 title="Texto, fecha (10/11), hora (14:30, 14hs) o rango horario (14-16, 22-06). Varias palabras se combinan."
                                 value={busqueda}
                                 onChange={(e) => setBusqueda(e.target.value)}
@@ -378,7 +378,7 @@ export default function Dashboard({
                         </div>
 
                         <div className="max-h-[580px] flex-1 divide-y divide-atalaya-border overflow-y-auto">
-                            {eventosFiltrados.length === 0 && (
+                            {novedadesFiltradas.length === 0 && (
                                 <div className="p-6 text-center font-mono text-xs text-atalaya-text-muted">
                                     Sin novedades registradas
                                     {(filtro !== TODAS || busqueda.trim()) &&
@@ -387,10 +387,10 @@ export default function Dashboard({
                                 </div>
                             )}
 
-                            {eventosFiltrados.map((ev, i) => {
+                            {novedadesFiltradas.map((ev, i) => {
                                 const activo = seleccionado?.id === ev.id;
                                 // Separador por día: el feed abarca varios turnos.
-                                const nuevoDia = i === 0 || eventosFiltrados[i - 1].fecha !== ev.fecha;
+                                const nuevoDia = i === 0 || novedadesFiltradas[i - 1].fecha !== ev.fecha;
 
                                 return (
                                     <Fragment key={ev.id}>
@@ -438,7 +438,7 @@ export default function Dashboard({
                             })}
                         </div>
 
-                        {/* Detalle del evento seleccionado */}
+                        {/* Detalle de la novedad seleccionada */}
                         {seleccionado && (
                             <div className="flex flex-col gap-3 border-t border-atalaya-border bg-atalaya-surface p-4 font-mono text-xs">
                                 <div className="flex items-center justify-between border-b border-atalaya-border pb-2">

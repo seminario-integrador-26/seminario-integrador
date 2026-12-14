@@ -3,7 +3,7 @@ import FechaInput from '@/Components/FechaInput';
 import Select from '@/Components/Select';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { colorGrupo, colorTipoPunto, estiloGrupo, TIPOS_PUNTO } from '@/catalogos';
-import type { Opciones, PuntoConCoordenadas, PuntoMapa, TipoEventoOpcion } from '@/types';
+import type { Opciones, PuntoConCoordenadas, PuntoMapa, TipoNovedadOpcion } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import L from '@/lib/leafletGlobal';
 import { AjustarTamano, CapaCalor, CENTRO_VILLA_MARIA, DrillDownPorZona } from '@/Components/CapaCalor';
@@ -17,7 +17,7 @@ import {
     TileLayer,
 } from 'react-leaflet';
 
-/** PM con eventos en el período (MapaService::densidad). */
+/** PM con novedades en el período (MapaService::densidad). */
 interface PuntoDensidad {
     id: number;
     codigo: string;
@@ -30,15 +30,15 @@ interface PuntoDensidad {
     cantidad: number;
 }
 
-/** Un evento del mapa (MapaService::eventos, US-016). */
-interface EventoMapa {
+/** Una novedad del mapa (MapaService::novedades, US-016). */
+interface NovedadMapa {
     id: number;
     /** dd/mm/aaaa */
     fecha: string;
     /** hh:mm */
     hora: string;
     tipo: string;
-    /** Código del GrupoEvento: color del marcador. */
+    /** Código del GrupoNovedad: color del marcador. */
     categoria: string;
     categoria_nombre: string;
     descripcion: string | null;
@@ -54,7 +54,7 @@ interface EventoMapa {
 /** Filtros validados en MapaController, con el período ya resuelto. */
 interface Filtros {
     categorias?: string[];
-    tipo_evento_id?: string | number;
+    tipo_novedad_id?: string | number;
     /** aaaa-mm-dd */
     desde: string;
     hasta: string;
@@ -66,13 +66,13 @@ interface Props {
         puntos: PuntoDensidad[];
         total: number;
         sin_ubicacion: number;
-        /** Eventos de PMs todavía sin coordenadas: no se pueden dibujar. */
+        /** Novedades de PMs todavía sin coordenadas: no se pueden dibujar. */
         sin_coordenadas: number;
     };
     /** total puede superar items.length: se dibujan como máximo `limite`. */
-    eventos: { items: EventoMapa[]; total: number; limite: number };
+    novedades: { items: NovedadMapa[]; total: number; limite: number };
     puntos: PuntoMapa[];
-    tipos: TipoEventoOpcion[];
+    tipos: TipoNovedadOpcion[];
     categorias: Opciones;
 }
 
@@ -100,15 +100,15 @@ const svgMarcador = (tipoPunto: string, color: string) =>
 
 const iconos = new Map<string, DivIcon>();
 
-/** Un DivIcon por combinación forma/color (no uno por evento). */
-const iconoEvento = (tipoPunto: string, categoria: string) => {
+/** Un DivIcon por combinación forma/color (no uno por novedad). */
+const iconoNovedad = (tipoPunto: string, categoria: string) => {
     const clave = `${tipoPunto}:${categoria}`;
 
     if (!iconos.has(clave)) {
         iconos.set(
             clave,
             L.divIcon({
-                className: 'marcador-evento',
+                className: 'marcador-novedad',
                 html: svgMarcador(tipoPunto, colorGrupo(categoria)),
                 iconSize: [16, 16],
                 iconAnchor: [8, 8],
@@ -126,12 +126,12 @@ const POR_ANILLO = 10;
 const PASO_ANILLO = 0.00012;
 
 /**
- * Posición de cada evento: varios en el mismo PM se abren en anillos a su
+ * Posición de cada novedad: varios en el mismo PM se abren en anillos a su
  * alrededor; si no, quedarían apilados y solo se podría clicar el de arriba.
  */
-function posiciones(eventos: EventoMapa[]): Map<number, LatLngTuple> {
-    const porPunto = new Map<number, EventoMapa[]>();
-    eventos.forEach((e) => porPunto.set(e.punto_id, [...(porPunto.get(e.punto_id) ?? []), e]));
+function posiciones(novedades: NovedadMapa[]): Map<number, LatLngTuple> {
+    const porPunto = new Map<number, NovedadMapa[]>();
+    novedades.forEach((e) => porPunto.set(e.punto_id, [...(porPunto.get(e.punto_id) ?? []), e]));
 
     const resultado = new Map<number, LatLngTuple>();
     porPunto.forEach((delPunto) => {
@@ -158,17 +158,17 @@ function posiciones(eventos: EventoMapa[]): Map<number, LatLngTuple> {
     return resultado;
 }
 
-/** US-016: un marcador por evento con su resumen en el popup. */
-function MarcadoresEventos({ eventos }: { eventos: EventoMapa[] }) {
-    const ubicaciones = useMemo(() => posiciones(eventos), [eventos]);
+/** US-016: un marcador por novedad con su resumen en el popup. */
+function MarcadoresNovedades({ novedades }: { novedades: NovedadMapa[] }) {
+    const ubicaciones = useMemo(() => posiciones(novedades), [novedades]);
 
     return (
         <>
-            {eventos.map((e) => (
+            {novedades.map((e) => (
                 <Marker
                     key={`ev-${e.id}`}
                     position={ubicaciones.get(e.id) ?? [e.latitud, e.longitud]}
-                    icon={iconoEvento(e.tipo_punto, e.categoria)}
+                    icon={iconoNovedad(e.tipo_punto, e.categoria)}
                 >
                     <Popup>
                         <div className="max-w-[240px] font-mono text-xs">
@@ -184,7 +184,7 @@ function MarcadoresEventos({ eventos }: { eventos: EventoMapa[] }) {
                             )}
                             <div className="mt-1 text-[10px] text-atalaya-text-dim">PM {e.punto}</div>
                             <Link
-                                href={route('eventos.show', e.id)}
+                                href={route('novedades.show', e.id)}
                                 className="mt-2 block border border-atalaya-cyan bg-atalaya-cyan/10 px-2 py-1 text-center text-[10px] font-bold uppercase !text-atalaya-cyan hover:bg-atalaya-cyan/25"
                             >
                                 Ver detalle
@@ -219,9 +219,9 @@ function Interruptor({
     );
 }
 
-export default function Index({ filtros, densidad, eventos, puntos, tipos, categorias }: Props) {
-    // eventos = un marcador por evento (US-016); puntos = PMs con su cantidad.
-    const [capas, setCapas] = useState({ calor: true, eventos: true, puntos: false, todos: false });
+export default function Index({ filtros, densidad, novedades, puntos, tipos, categorias }: Props) {
+    // novedades = un marcador por novedad (US-016); puntos = PMs con su cantidad.
+    const [capas, setCapas] = useState({ calor: true, novedades: true, puntos: false, todos: false });
     // `n` cambia en cada clic para re-abrir el popup del mismo PM.
     const [elegido, setElegido] = useState<(PuntoDensidad & { n: number }) | null>(null);
     const marcadores = useRef<Record<number, LeafletCircleMarker | null>>({});
@@ -263,14 +263,14 @@ export default function Index({ filtros, densidad, eventos, puntos, tipos, categ
         }
     }, [elegido]);
 
-    // Drill-down a la consulta de eventos manteniendo los filtros del mapa.
-    const verEventos = (punto: PuntoDensidad) =>
-        route('eventos.index', {
+    // Drill-down a la consulta de novedades manteniendo los filtros del mapa.
+    const verNovedades = (punto: PuntoDensidad) =>
+        route('novedades.index', {
             punto_monitoreo_id: punto.id,
             desde: filtros.desde,
             hasta: filtros.hasta,
             categorias: seleccionadas,
-            tipo_evento_id: filtros.tipo_evento_id,
+            tipo_novedad_id: filtros.tipo_novedad_id,
         });
 
     return (
@@ -314,13 +314,13 @@ export default function Index({ filtros, densidad, eventos, puntos, tipos, categ
                     </div>
 
                     <div>
-                        <InputLabel htmlFor="tipo_evento_id" value="Tipo" />
+                        <InputLabel htmlFor="tipo_novedad_id" value="Tipo" />
                         <Select
-                            id="tipo_evento_id"
+                            id="tipo_novedad_id"
                             buscable
                             className="mt-1"
-                            value={filtros.tipo_evento_id ?? ''}
-                            onChange={(e) => filtrar({ tipo_evento_id: e.target.value || undefined })}
+                            value={filtros.tipo_novedad_id ?? ''}
+                            onChange={(e) => filtrar({ tipo_novedad_id: e.target.value || undefined })}
                         >
                             <option value="">Todos</option>
                             {tipos.map((t) => (
@@ -361,8 +361,8 @@ export default function Index({ filtros, densidad, eventos, puntos, tipos, categ
                             Mapa de calor
                         </Interruptor>
                         <Interruptor
-                            activo={capas.eventos}
-                            onChange={(v) => setCapas((c) => ({ ...c, eventos: v }))}
+                            activo={capas.novedades}
+                            onChange={(v) => setCapas((c) => ({ ...c, novedades: v }))}
                         >
                             Novedades (una por marcador)
                         </Interruptor>
@@ -391,10 +391,10 @@ export default function Index({ filtros, densidad, eventos, puntos, tipos, categ
                             No se incluyen {densidad.sin_ubicacion} novedad(es)
                             sin ubicación ni las de tipos no cuantificables.
                         </p>
-                        {eventos.total > eventos.items.length && (
+                        {novedades.total > novedades.items.length && (
                             <p className="text-atalaya-amber">
-                                Se dibujan las {eventos.items.length} novedades más
-                                recientes de {eventos.total}: acotá el período
+                                Se dibujan las {novedades.items.length} novedades más
+                                recientes de {novedades.total}: acotá el período
                                 o la categoría para verlos todos.
                             </p>
                         )}
@@ -522,7 +522,7 @@ export default function Index({ filtros, densidad, eventos, puntos, tipos, categ
                                                     {p.cantidad} novedad(es) en el período
                                                 </div>
                                                 <Link
-                                                    href={verEventos(p)}
+                                                    href={verNovedades(p)}
                                                     className="mt-2 block border border-atalaya-cyan bg-atalaya-cyan/10 px-2 py-1 text-center text-[10px] font-bold uppercase !text-atalaya-cyan hover:bg-atalaya-cyan/25"
                                                 >
                                                     Ver novedades
@@ -533,7 +533,7 @@ export default function Index({ filtros, densidad, eventos, puntos, tipos, categ
                                 );
                             })}
 
-                        {capas.eventos && <MarcadoresEventos eventos={eventos.items} />}
+                        {capas.novedades && <MarcadoresNovedades novedades={novedades.items} />}
 
                         <DrillDownPorZona
                             puntos={densidad.puntos}

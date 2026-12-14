@@ -4,10 +4,10 @@ namespace App\Services;
 
 use App\Jobs\EnviarNotificacionWhatsapp;
 use App\Models\AuditoriaAcceso;
-use App\Models\Evento;
-use App\Models\GrupoEvento;
 use App\Models\GrupoInteresado;
+use App\Models\GrupoNovedad;
 use App\Models\Notificacion;
+use App\Models\Novedad;
 use App\Models\User;
 use App\Services\Auth\AuditoriaAccesoService;
 use DomainException;
@@ -27,21 +27,21 @@ class NotificacionService
     public function __construct(private readonly AuditoriaAccesoService $auditoria) {}
 
     /**
-     * Una notificación por cada grupo asociado al tipo del evento.
+     * Una notificación por cada grupo asociado al tipo de la novedad.
      *
      * // TODO: confirmar con el equipo a quién se notifican los Informativos
      * //       (hoy: a quien tenga asociado el tipo; por defecto, a nadie).
      *
      * @return Collection<int, Notificacion>
      */
-    public function notificarEvento(Evento $evento): Collection
+    public function notificarNovedad(Novedad $novedad): Collection
     {
-        $evento->loadMissing(['tipoEvento.gruposInteresados', 'tipoEvento.grupoEvento', 'puntoMonitoreo.tipoPuntoMonitoreo', 'barrio']);
-        $mensaje = $this->armarMensaje($evento);
+        $novedad->loadMissing(['tipoNovedad.gruposInteresados', 'tipoNovedad.grupoNovedad', 'puntoMonitoreo.tipoPuntoMonitoreo', 'barrio']);
+        $mensaje = $this->armarMensaje($novedad);
 
-        return $evento->tipoEvento->gruposInteresados->map(function (GrupoInteresado $grupo) use ($evento, $mensaje) {
+        return $novedad->tipoNovedad->gruposInteresados->map(function (GrupoInteresado $grupo) use ($novedad, $mensaje) {
             $notificacion = Notificacion::create([
-                'evento_id' => $evento->id,
+                'novedad_id' => $novedad->id,
                 'grupo_interesado_id' => $grupo->id,
                 'canal' => config('notificaciones.canal'),
                 'mensaje' => $mensaje,
@@ -62,21 +62,21 @@ class NotificacionService
      *   26/10 06.56hs - ...                    (si no es de hoy)
      *   07.00hs - Apertura de turno: ...      (tipos Internos)
      */
-    public function armarMensaje(Evento $evento): string
+    public function armarMensaje(Novedad $novedad): string
     {
-        $tipo = $evento->tipoEvento;
-        $momento = $evento->fecha_hora->format('H.i').'hs';
+        $tipo = $novedad->tipoNovedad;
+        $momento = $novedad->fecha_hora->format('H.i').'hs';
 
-        if (! $evento->fecha_hora->isToday()) {
-            $momento = $evento->fecha_hora->format('d/m').' '.$momento;
+        if (! $novedad->fecha_hora->isToday()) {
+            $momento = $novedad->fecha_hora->format('d/m').' '.$momento;
         }
 
         // Los Internos (turno, Nota, Errata...) no se reconocen por la descripción.
         // La Apertura suma franja y grupo: "Apertura de turno (Mañana · Grupo 2): ...".
-        $guardia = $evento->guardia() ? " ({$evento->guardia()})" : '';
-        $texto = $tipo->grupoEvento?->codigo === GrupoEvento::INTERNOS
-            ? "{$tipo->nombre}{$guardia}: {$evento->descripcion}"
-            : (string) $evento->descripcion;
+        $guardia = $novedad->guardia() ? " ({$novedad->guardia()})" : '';
+        $texto = $tipo->grupoNovedad?->codigo === GrupoNovedad::INTERNOS
+            ? "{$tipo->nombre}{$guardia}: {$novedad->descripcion}"
+            : (string) $novedad->descripcion;
 
         // Telegram corta en 4096 caracteres.
         return Str::limit("{$momento} - {$texto}", 4000);
@@ -105,10 +105,10 @@ class NotificacionService
         $notificacion->loadMissing('grupoInteresado:id,nombre');
 
         $this->auditoria->registrar(
-            AuditoriaAcceso::EVENTO_NOTIF_FALLIDA,
+            AuditoriaAcceso::ACCION_NOTIF_FALLIDA,
             'sistema',
             descripcion: Str::limit(
-                "Notificación #{$notificacion->id} de la novedad #{$notificacion->evento_id} "
+                "Notificación #{$notificacion->id} de la novedad #{$notificacion->novedad_id} "
                 ."a {$notificacion->grupoInteresado->nombre} falló tras {$notificacion->intentos} intento(s): "
                 .$error->getMessage(),
                 500,
@@ -136,9 +136,9 @@ class NotificacionService
         $notificacion->loadMissing('grupoInteresado:id,nombre');
 
         $this->auditoria->registrarAccion(
-            AuditoriaAcceso::EVENTO_NOTIF_REENVIO,
+            AuditoriaAcceso::ACCION_NOTIF_REENVIO,
             $actor,
-            "Notificación #{$notificacion->id} de la novedad #{$notificacion->evento_id} "
+            "Notificación #{$notificacion->id} de la novedad #{$notificacion->novedad_id} "
             ."reenviada a {$notificacion->grupoInteresado->nombre}.",
         );
 
@@ -146,13 +146,13 @@ class NotificacionService
     }
 
     /**
-     * Notificaciones fallidas de los eventos que registró el Supervisor
+     * Notificaciones fallidas de las novedades que registró el Supervisor
      * (alerta visual de US-007).
      */
     public function fallidasDe(User $supervisor): int
     {
         return Notificacion::where('estado', Notificacion::ESTADO_FALLIDA)
-            ->whereHas('evento', fn ($q) => $q->where('usuario_id', $supervisor->id))
+            ->whereHas('novedad', fn ($q) => $q->where('usuario_id', $supervisor->id))
             ->count();
     }
 }

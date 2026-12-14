@@ -12,79 +12,79 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * dominio. Registro INMUTABLE (sin updated_at): una fila por acción, nunca se
  * modifica ni se borra.
  */
-#[Fillable(['user_id', 'email', 'rol', 'evento', 'descripcion', 'ip_address', 'user_agent'])]
+#[Fillable(['user_id', 'email', 'rol', 'accion', 'descripcion', 'ip_address', 'user_agent'])]
 class AuditoriaAcceso extends Model
 {
     // Accesos (US-001).
-    public const EVENTO_LOGIN = 'login';
+    public const ACCION_LOGIN = 'login';
 
-    public const EVENTO_LOGIN_FALLIDO = 'login_fallido';
+    public const ACCION_LOGIN_FALLIDO = 'login_fallido';
 
-    public const EVENTO_LOGOUT = 'logout';
+    public const ACCION_LOGOUT = 'logout';
 
-    public const EVENTO_BLOQUEO = 'bloqueo';
+    public const ACCION_BLOQUEO = 'bloqueo';
 
     // Acciones de dominio.
-    public const EVENTO_REGISTRO_EVENTO = 'evento_registrado';
+    public const ACCION_REGISTRO_NOVEDAD = 'novedad_registrada';
 
-    public const EVENTO_ALTA_USUARIO = 'usuario_creado';
+    public const ACCION_ALTA_USUARIO = 'usuario_creado';
 
-    public const EVENTO_MOD_USUARIO = 'usuario_actualizado';
+    public const ACCION_MOD_USUARIO = 'usuario_actualizado';
 
-    public const EVENTO_BAJA_USUARIO = 'usuario_eliminado';
+    public const ACCION_BAJA_USUARIO = 'usuario_eliminado';
 
-    public const EVENTO_ALTA_PERMISO = 'permiso_creado';
+    public const ACCION_ALTA_PERMISO = 'permiso_creado';
 
-    public const EVENTO_MOD_PERMISOS = 'permisos_actualizados';
+    public const ACCION_MOD_PERMISOS = 'permisos_actualizados';
 
-    public const EVENTO_TURNO_APERTURA = 'turno_abierto';
+    public const ACCION_TURNO_APERTURA = 'turno_abierto';
 
-    public const EVENTO_TURNO_CIERRE = 'turno_cerrado';
+    public const ACCION_TURNO_CIERRE = 'turno_cerrado';
 
     // Notificaciones (US-007).
-    public const EVENTO_NOTIF_FALLIDA = 'notificacion_fallida';
+    public const ACCION_NOTIF_FALLIDA = 'notificacion_fallida';
 
-    public const EVENTO_NOTIF_REENVIO = 'notificacion_reenviada';
+    public const ACCION_NOTIF_REENVIO = 'notificacion_reenviada';
 
     // Reportes y exportaciones (US-012, US-013).
-    public const EVENTO_REPORTE_PDF = 'reporte_pdf';
+    public const ACCION_REPORTE_PDF = 'reporte_pdf';
 
-    public const EVENTO_EXPORTACION = 'exportacion_datos';
+    public const ACCION_EXPORTACION = 'exportacion_datos';
 
     // Fe de errata (regla de negocio 1).
-    public const EVENTO_ERRATA = 'errata_registrada';
+    public const ACCION_ERRATA = 'errata_registrada';
 
     // Ampliación de una novedad.
-    public const EVENTO_AMPLIACION = 'ampliacion_registrada';
+    public const ACCION_AMPLIACION = 'ampliacion_registrada';
 
     // Puntos de monitoreo (US-024).
-    public const EVENTO_PM_ALTA = 'punto_creado';
+    public const ACCION_PM_ALTA = 'punto_creado';
 
-    public const EVENTO_PM_MOD = 'punto_actualizado';
+    public const ACCION_PM_MOD = 'punto_actualizado';
 
-    public const EVENTO_PM_BAJA = 'punto_eliminado';
+    public const ACCION_PM_BAJA = 'punto_eliminado';
 
-    public const EVENTO_PM_IMPORT = 'puntos_importados';
+    public const ACCION_PM_IMPORT = 'puntos_importados';
 
     // Grupos de notificación y correspondencias (US-028).
-    public const EVENTO_GRUPO_ALTA = 'grupo_creado';
+    public const ACCION_GRUPO_ALTA = 'grupo_creado';
 
-    public const EVENTO_GRUPO_MOD = 'grupo_actualizado';
+    public const ACCION_GRUPO_MOD = 'grupo_actualizado';
 
-    public const EVENTO_GRUPO_BAJA = 'grupo_eliminado';
+    public const ACCION_GRUPO_BAJA = 'grupo_eliminado';
 
-    public const EVENTO_CORRESPONDENCIAS = 'correspondencias_actualizadas';
+    public const ACCION_CORRESPONDENCIAS = 'correspondencias_actualizadas';
 
     // Parámetros del sistema (US-029).
-    public const EVENTO_PARAMETROS = 'parametros_actualizados';
+    public const ACCION_PARAMETROS = 'parametros_actualizados';
 
     // Consulta del propio log (US-027).
-    public const EVENTO_AUDITORIA_CONSULTA = 'auditoria_consultada';
+    public const ACCION_AUDITORIA_CONSULTA = 'auditoria_consultada';
 
     // Tokens de la API pública de Datos Abiertos.
-    public const EVENTO_TOKEN_ALTA = 'token_api_emitido';
+    public const ACCION_TOKEN_ALTA = 'token_api_emitido';
 
-    public const EVENTO_TOKEN_BAJA = 'token_api_revocado';
+    public const ACCION_TOKEN_BAJA = 'token_api_revocado';
 
     /**
      * Etiquetas legibles para la UI.
@@ -92,36 +92,36 @@ class AuditoriaAcceso extends Model
      * @var array<string, string>
      */
     public const ACCIONES = [
-        self::EVENTO_LOGIN => 'Inicio de sesión',
-        self::EVENTO_LOGIN_FALLIDO => 'Intento fallido',
-        self::EVENTO_LOGOUT => 'Cierre de sesión',
-        self::EVENTO_BLOQUEO => 'Cuenta bloqueada',
-        self::EVENTO_REGISTRO_EVENTO => 'Novedad registrada',
-        self::EVENTO_ALTA_USUARIO => 'Usuario creado',
-        self::EVENTO_MOD_USUARIO => 'Usuario actualizado',
-        self::EVENTO_BAJA_USUARIO => 'Usuario eliminado',
-        self::EVENTO_ALTA_PERMISO => 'Permiso creado',
-        self::EVENTO_MOD_PERMISOS => 'Permisos de rol actualizados',
-        self::EVENTO_TURNO_APERTURA => 'Turno abierto',
-        self::EVENTO_TURNO_CIERRE => 'Turno cerrado',
-        self::EVENTO_NOTIF_FALLIDA => 'Notificación fallida',
-        self::EVENTO_NOTIF_REENVIO => 'Notificación reenviada',
-        self::EVENTO_REPORTE_PDF => 'Reporte PDF generado',
-        self::EVENTO_EXPORTACION => 'Exportación de datos',
-        self::EVENTO_ERRATA => 'Fe de errata',
-        self::EVENTO_AMPLIACION => 'Ampliación',
-        self::EVENTO_PM_ALTA => 'PM creado',
-        self::EVENTO_PM_MOD => 'PM actualizado',
-        self::EVENTO_PM_BAJA => 'PM eliminado',
-        self::EVENTO_PM_IMPORT => 'PMs importados',
-        self::EVENTO_GRUPO_ALTA => 'Grupo creado',
-        self::EVENTO_GRUPO_MOD => 'Grupo actualizado',
-        self::EVENTO_GRUPO_BAJA => 'Grupo eliminado',
-        self::EVENTO_CORRESPONDENCIAS => 'Correspondencias actualizadas',
-        self::EVENTO_PARAMETROS => 'Parámetros actualizados',
-        self::EVENTO_AUDITORIA_CONSULTA => 'Consulta del log',
-        self::EVENTO_TOKEN_ALTA => 'Token de API emitido',
-        self::EVENTO_TOKEN_BAJA => 'Token de API revocado',
+        self::ACCION_LOGIN => 'Inicio de sesión',
+        self::ACCION_LOGIN_FALLIDO => 'Intento fallido',
+        self::ACCION_LOGOUT => 'Cierre de sesión',
+        self::ACCION_BLOQUEO => 'Cuenta bloqueada',
+        self::ACCION_REGISTRO_NOVEDAD => 'Novedad registrada',
+        self::ACCION_ALTA_USUARIO => 'Usuario creado',
+        self::ACCION_MOD_USUARIO => 'Usuario actualizado',
+        self::ACCION_BAJA_USUARIO => 'Usuario eliminado',
+        self::ACCION_ALTA_PERMISO => 'Permiso creado',
+        self::ACCION_MOD_PERMISOS => 'Permisos de rol actualizados',
+        self::ACCION_TURNO_APERTURA => 'Turno abierto',
+        self::ACCION_TURNO_CIERRE => 'Turno cerrado',
+        self::ACCION_NOTIF_FALLIDA => 'Notificación fallida',
+        self::ACCION_NOTIF_REENVIO => 'Notificación reenviada',
+        self::ACCION_REPORTE_PDF => 'Reporte PDF generado',
+        self::ACCION_EXPORTACION => 'Exportación de datos',
+        self::ACCION_ERRATA => 'Fe de errata',
+        self::ACCION_AMPLIACION => 'Ampliación',
+        self::ACCION_PM_ALTA => 'PM creado',
+        self::ACCION_PM_MOD => 'PM actualizado',
+        self::ACCION_PM_BAJA => 'PM eliminado',
+        self::ACCION_PM_IMPORT => 'PMs importados',
+        self::ACCION_GRUPO_ALTA => 'Grupo creado',
+        self::ACCION_GRUPO_MOD => 'Grupo actualizado',
+        self::ACCION_GRUPO_BAJA => 'Grupo eliminado',
+        self::ACCION_CORRESPONDENCIAS => 'Correspondencias actualizadas',
+        self::ACCION_PARAMETROS => 'Parámetros actualizados',
+        self::ACCION_AUDITORIA_CONSULTA => 'Consulta del log',
+        self::ACCION_TOKEN_ALTA => 'Token de API emitido',
+        self::ACCION_TOKEN_BAJA => 'Token de API revocado',
     ];
 
     protected $table = 'auditoria_accesos';

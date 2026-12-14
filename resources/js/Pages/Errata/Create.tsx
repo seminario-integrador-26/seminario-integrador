@@ -1,9 +1,9 @@
 import FormularioSobreNovedad, { type PropsSobreNovedad } from '@/Components/FormularioSobreNovedad';
 
 /**
- * Fe de errata (regla de negocio 1): los datos del evento se muestran
+ * Fe de errata (regla de negocio 1): los datos de la novedad se muestran
  * bloqueados y solo se registra el motivo de la corrección, con el autor. El
- * evento original no se toca y la errata deja constancia en el libro.
+ * novedad original no se toca y la errata deja constancia en el libro.
  */
 export default function Create(props: PropsSobreNovedad) {
     return (

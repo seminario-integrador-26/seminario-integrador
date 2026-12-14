@@ -58,7 +58,7 @@ class RegistroIntervencionesController extends Controller
         $planilla = $this->registro->generar($anio, $mes);
 
         $this->auditoria->registrarAccion(
-            AuditoriaAcceso::EVENTO_EXPORTACION,
+            AuditoriaAcceso::ACCION_EXPORTACION,
             $request->user(),
             "Registro de Intervenciones {$planilla['nombre']} ({$planilla['cantidad']} novedad(es)).",
         );

@@ -9,16 +9,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Grupo destinatario de notificaciones (p. ej. Guardia Local, Policía).
- * N:M con TipoEvento; 1:N con Contacto.
+ * N:M con TipoNovedad; 1:N con Contacto.
  */
 #[Fillable(['nombre', 'identificador_whatsapp', 'telegram_chat_id'])]
 class GrupoInteresado extends Model
 {
     protected $table = 'grupos_interesados';
 
-    public function tiposEvento(): BelongsToMany
+    public function tiposNovedad(): BelongsToMany
     {
-        return $this->belongsToMany(TipoEvento::class, 'grupo_interesado_tipo_evento');
+        return $this->belongsToMany(TipoNovedad::class, 'grupo_interesado_tipo_novedad');
     }
 
     public function contactos(): HasMany

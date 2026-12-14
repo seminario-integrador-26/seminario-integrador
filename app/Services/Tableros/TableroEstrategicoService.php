@@ -2,8 +2,8 @@
 
 namespace App\Services\Tableros;
 
-use App\Models\Evento;
-use App\Models\GrupoEvento;
+use App\Models\GrupoNovedad;
+use App\Models\Novedad;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -44,12 +44,12 @@ class TableroEstrategicoService
         ['desde' => $desde, 'hasta' => $hasta] = $this->rango($filtros);
         $categorias = $filtros['categorias'] ?? [];
 
-        $eventos = $this->cuantificables($categorias)
-            ->whereBetween('eventos.fecha_hora', [$desde, $hasta])
-            ->leftJoin('puntos_monitoreo', 'puntos_monitoreo.id', '=', 'eventos.punto_monitoreo_id')
+        $novedades = $this->cuantificables($categorias)
+            ->whereBetween('novedades.fecha_hora', [$desde, $hasta])
+            ->leftJoin('puntos_monitoreo', 'puntos_monitoreo.id', '=', 'novedades.punto_monitoreo_id')
             ->get([
-                'eventos.fecha_hora',
-                'grupos_evento.codigo as categoria',
+                'novedades.fecha_hora',
+                'grupos_novedad.codigo as categoria',
                 'puntos_monitoreo.id as punto_id',
                 'puntos_monitoreo.codigo',
                 'puntos_monitoreo.nombre',
@@ -64,10 +64,10 @@ class TableroEstrategicoService
 
         return [
             'periodo' => ['desde' => $desde->toDateString(), 'hasta' => $hasta->toDateString()],
-            'variacion' => $this->variacion($categorias, $eventos->count(), $desde, $hasta),
-            'perfil_temporal' => $this->perfilTemporal($eventos),
-            'top_puntos' => $this->topPuntos($eventos),
-            'tendencia' => $this->tendencia($eventos, $desde, $hasta),
+            'variacion' => $this->variacion($categorias, $novedades->count(), $desde, $hasta),
+            'perfil_temporal' => $this->perfilTemporal($novedades),
+            'top_puntos' => $this->topPuntos($novedades),
+            'tendencia' => $this->tendencia($novedades, $desde, $hasta),
             'actualizado' => now()->format('d/m/Y H:i'),
         ];
     }
@@ -98,7 +98,7 @@ class TableroEstrategicoService
         $interanualHasta = $hasta->copy()->subYearNoOverflow();
 
         $contar = fn (Carbon $d, Carbon $h) => $this->cuantificables($categorias)
-            ->whereBetween('eventos.fecha_hora', [$d, $h])
+            ->whereBetween('novedades.fecha_hora', [$d, $h])
             ->count();
 
         $comparar = function (Carbon $d, Carbon $h) use ($contar, $total) {
@@ -124,14 +124,14 @@ class TableroEstrategicoService
      * KPI 2: matriz de calor temporal, día de la semana (lunes a domingo) por
      * hora del día (0 a 23).
      *
-     * @param  Collection<int, array<string, mixed>>  $eventos
+     * @param  Collection<int, array<string, mixed>>  $novedades
      * @return array{dias: list<string>, celdas: list<list<int>>, maximo: int}
      */
-    public function perfilTemporal(Collection $eventos): array
+    public function perfilTemporal(Collection $novedades): array
     {
         $celdas = array_fill(0, 7, array_fill(0, 24, 0));
 
-        foreach ($eventos as $e) {
+        foreach ($novedades as $e) {
             $celdas[$e['fecha']->isoWeekday() - 1][$e['fecha']->hour]++;
         }
 
@@ -145,12 +145,12 @@ class TableroEstrategicoService
     /**
      * KPI 3: los PMs con más novedades del rango (las sin ubicación no cuentan).
      *
-     * @param  Collection<int, array<string, mixed>>  $eventos
+     * @param  Collection<int, array<string, mixed>>  $novedades
      * @return list<array{id: int, codigo: string, nombre: string, cantidad: int, porcentaje: float}>
      */
-    public function topPuntos(Collection $eventos): array
+    public function topPuntos(Collection $novedades): array
     {
-        $conPunto = $eventos->whereNotNull('punto_id');
+        $conPunto = $novedades->whereNotNull('punto_id');
         $total = $conPunto->count();
 
         return $conPunto
@@ -169,15 +169,15 @@ class TableroEstrategicoService
     }
 
     /**
-     * Línea de tendencia: novedades por día y por grupo de evento.
+     * Línea de tendencia: novedades por día y por grupo de novedad.
      *
-     * @param  Collection<int, array<string, mixed>>  $eventos
+     * @param  Collection<int, array<string, mixed>>  $novedades
      * @return list<array<string, int|string>>
      */
-    public function tendencia(Collection $eventos, Carbon $desde, Carbon $hasta): array
+    public function tendencia(Collection $novedades, Carbon $desde, Carbon $hasta): array
     {
-        $porDia = $eventos->groupBy(fn ($e) => $e['fecha']->toDateString());
-        $claves = array_keys(GrupoEvento::opciones());
+        $porDia = $novedades->groupBy(fn ($e) => $e['fecha']->toDateString());
+        $claves = array_keys(GrupoNovedad::opciones());
         $dias = [];
 
         for ($dia = $desde->copy()->startOfDay(); $dia->lte($hasta); $dia->addDay()) {
@@ -196,14 +196,14 @@ class TableroEstrategicoService
 
     /**
      * @param  list<string>  $categorias
-     * @return Builder<Evento>
+     * @return Builder<Novedad>
      */
     private function cuantificables(array $categorias): Builder
     {
-        return Evento::vigentes()
-            ->join('tipos_evento', 'tipos_evento.id', '=', 'eventos.tipo_evento_id')
-            ->join('grupos_evento', 'grupos_evento.id', '=', 'tipos_evento.grupo_evento_id')
-            ->where('tipos_evento.es_cuantificable', true)
-            ->when($categorias, fn (Builder $q) => $q->whereIn('grupos_evento.codigo', $categorias));
+        return Novedad::vigentes()
+            ->join('tipos_novedad', 'tipos_novedad.id', '=', 'novedades.tipo_novedad_id')
+            ->join('grupos_novedad', 'grupos_novedad.id', '=', 'tipos_novedad.grupo_novedad_id')
+            ->where('tipos_novedad.es_cuantificable', true)
+            ->when($categorias, fn (Builder $q) => $q->whereIn('grupos_novedad.codigo', $categorias));
     }
 }

@@ -26,7 +26,7 @@ escribe en TypeScript y `npm run typecheck` tiene que pasar.
 - Tipos compartidos en `resources/js/types/`:
   - `index.d.ts`: `User`, `PageProps` (lo que comparte `HandleInertiaRequests`)
     y las entidades que se repiten entre páginas (`PuntoMapa`, `Notificacion`,
-    `Paginador<T>`, `TipoEventoOpcion`, `Opciones`, `ItemCatalogo`). Las
+    `Paginador<T>`, `TipoNovedadOpcion`, `Opciones`, `ItemCatalogo`). Las
     props propias de una sola página se tipan en el mismo archivo.
   - `global.d.ts`: `route()` de Ziggy y `import.meta.env`.
 - Las páginas se resuelven solo como `.tsx` (`app.tsx` y
@@ -40,7 +40,7 @@ escribe en TypeScript y `npm run typecheck` tiene que pasar.
 | 1 | Piloto: componentes base `InputError`, `InputLabel`, `PrimaryButton`, `SecondaryButton`, `TextInput` | ✅ |
 | 2 | Resto de componentes compartidos: `Select`, `Tabla`, `Modal`, `Dropdown`, `FlashMessages`, `NavLink`… (los que usan Leaflet pasan a la fase 5) | ✅ |
 | 3 | Layouts (`AuthenticatedLayout`, `GuestLayout`) con `PageProps` | ✅ |
-| 4 | Páginas de más uso, con sus props tipadas: Eventos (Index, Show, Create), Errata | ✅ |
+| 4 | Páginas de más uso, con sus props tipadas: Novedades (Index, Show, Create), Errata | ✅ |
 | 5 | Estadísticas, Análisis, Mapa, Panel y los componentes de Leaflet (`TacticalMap`, `MapaPuntosMonitoreo`, `SelectorCoordenadas`), `lib/leafletGlobal` y `catalogos`; `@types/leaflet` y `@types/leaflet.heat` (Recharts trae los suyos) | ✅ |
 | 6 | Administración (Usuarios, Roles, Puntos, Notificaciones, Parámetros, Auditoría), Turnos, Reportes, Auth/Profile de Breeze | ✅ |
 | 7 | Cierre: `app.jsx` → `app.tsx`, `bootstrap.js` → `.ts`, `allowJs: false`; páginas solo `.tsx` en `app.tsx`, `app.blade.php` y `vite.config.js` | ✅ |
