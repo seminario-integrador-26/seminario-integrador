@@ -37,7 +37,8 @@
 ## CU07 — Administrar usuarios y tipos de novedad (Administrador de sistema)
 - Alta/baja de usuarios y roles; gestión de tipos y categorías de novedad.
 
-## CU08 — Consumir API pública (Sistema externo)
-- Lectura de novedades y estadísticas vía `/api/v1` (auth por token).
+## ~~CU08 — Consumir API pública (Sistema externo)~~
+- Fuera de alcance (decisión 2026-12-15): la API no se usa y se quitó. Los
+  Datos Abiertos se publican con el `.xlsx` de CU06.
 
 <!-- TODO: detallar flujos alternativos y de excepción de cada CU -->

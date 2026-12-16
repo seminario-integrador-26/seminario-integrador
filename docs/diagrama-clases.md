@@ -1,7 +1,7 @@
 # Diagrama de clases del dominio
 
-Generado desde los modelos de `app/Models` (al 2026-12-13, con la migración
-`2026_12_13_000002_renombrar_evento_a_novedad`). Complementa al DER
+Generado desde los modelos de `app/Models` (al 2026-12-15, con la migración
+`2026_12_15_000001_drop_personal_access_tokens_table`). Complementa al DER
 (`docs/der.md`): acá se ven las clases, sus operaciones principales y las
 reglas de negocio; allá, las tablas.
 
@@ -178,10 +178,12 @@ classDiagram
   son novedades (decisión 2026-12-13) y el turno se abre y cierra con
   novedades internas (rediseño 2026-10-23).
 - `Novedad::vigentes()` lee la vista `novedades_vigentes` (valores con las
-  erratas legadas aplicadas): la usan estadísticas, mapa, exportaciones y API.
+  erratas legadas aplicadas): la usan estadísticas, mapa y exportaciones.
 - `PuntoMonitoreo` tiene un global scope `tipo_activo`: los PMs de tipos
   inactivos (alarmas comunitarias, fuera de alcance) no se ven en la app.
 - `Parametro` es configuración clave/valor (sesión, login, bloqueo,
   `panel_dias`, reintentos de notificación), sin relaciones.
+- `Usuario` ya no usa `HasApiTokens` (Sanctum): la API pública se quitó
+  (decisión 2026-12-15).
 - Se omiten los services, controllers y estrategias (notificadores,
   exportadores): ver `diagrams/servicios-patrones.puml` y `docs/arquitectura.md`.

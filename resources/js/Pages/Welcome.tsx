@@ -168,12 +168,12 @@ export default function Welcome({ auth }: PageProps) {
                                 </h2>
                                 <p className="font-sans text-xs leading-relaxed text-atalaya-text-muted">
                                     Libro de guardia en PDF/A para archivo a
-                                    largo plazo, exportación .xlsx en UTF-8 y API
-                                    pública de solo lectura versionada (/api/v1).
+                                    largo plazo y exportación .xlsx en UTF-8
+                                    para Datos Abiertos.
                                 </p>
                             </div>
                             <div className="mt-4 border-t border-atalaya-border/40 pt-3 font-mono text-[11px] text-atalaya-text-dim">
-                                Laravel Sanctum · REST API v1
+                                PDF/A-2b · XLSX UTF-8
                             </div>
                         </div>
                     </div>

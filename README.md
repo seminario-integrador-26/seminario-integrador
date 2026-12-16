@@ -8,7 +8,6 @@ Villa María (UTN FRVM).
 
 - **Backend:** Laravel · PHP 8.5 (≥ 8.5.12) · MySQL
 - **Frontend interno:** React + Inertia.js (Breeze)
-- **API pública:** REST solo lectura, versionada (`/api/v1`), Laravel Sanctum
 - **Mapas:** Leaflet + OpenStreetMap (react-leaflet)
 - **Colas:** Laravel Queues (driver `database`) + Supervisor (prod)
 - **Notificaciones:** WhatsApp Cloud API (Meta)
@@ -40,7 +39,7 @@ composer require laravel/breeze --dev
 php artisan breeze:install react
 
 # 2. Paquetes
-composer require spatie/laravel-permission laravel/sanctum \
+composer require spatie/laravel-permission \
   maatwebsite/laravel-excel barryvdh/laravel-dompdf
 npm install react-leaflet leaflet recharts
 

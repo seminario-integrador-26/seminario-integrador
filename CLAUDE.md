@@ -13,17 +13,21 @@ a mano, sistema de conteo, WhatsApp) por un único registro centralizado.
 
 **Vocabulario: Novedad en todo (decisiones 2026-10-28 y 2026-12-13).** Se dice
 **Novedad**, nunca "evento" ni "hecho": en el texto visible (UI, PDF,
-exportaciones, notificaciones, validaciones) y también en el código, la base
-y la API (modelo `Novedad`, tablas `novedades` / `tipos_novedad` /
-`grupos_novedad`, rutas `novedades.*`, `/api/v1/novedades`). Quedan por
-compatibilidad: `/eventos` redirige a `/novedades` y `/api/v1/eventos` responde
-igual que `/api/v1/novedades` (deprecada). En `auditoria_accesos` la acción
+exportaciones, notificaciones, validaciones) y también en el código y la base
+(modelo `Novedad`, tablas `novedades` / `tipos_novedad` /
+`grupos_novedad`, rutas `novedades.*`). Queda por compatibilidad: `/eventos`
+redirige a `/novedades`. En `auditoria_accesos` la acción
 auditada es la columna `accion` (constantes `AuditoriaAcceso::ACCION_*`).
 
 **Alarmas comunitarias fuera de alcance (decisión 2026-12-09).** Su tipo de PM
 queda inactivo (`tipos_punto_monitoreo.activo`) y sus PMs no se ven en ningún
 lado (global scope `tipo_activo` en `PuntoMonitoreo`; los joins directos
 filtran por `activo`). Los datos se conservan.
+
+**Sin API pública (decisión 2026-12-15).** No se usa: se quitaron `/api/v1`,
+Sanctum, la pantalla y el comando de tokens, y la tabla `personal_access_tokens`
+(migración `2026_12_15_000001`). Los Datos Abiertos se cubren con el `.xlsx`.
+Las acciones `token_api_*` de `AuditoriaAcceso` quedan solo para leer el log viejo.
 
 **Panel (decisión 2026-12-09).** Muestra las novedades de los últimos N días
 (parámetro `panel_dias`, 14 por defecto), no solo las del turno vigente.
@@ -93,17 +97,17 @@ por email vía el flujo estándar de reseteo).
    notifica y consulta; **no** deriva al área ni hace seguimiento posterior del
    novedad (eso queda fuera de alcance por decisión del dominio final).
 7. Estadísticas mensuales y anuales por tipo y por ubicación en un período.
-8. **API pública de solo lectura, versionada** (`/api/v1`) para Datos Abiertos,
-   ADEMÁS del frontend Inertia. Auth: **token (Sanctum personal access token)**.
+8. **Sin API pública** (decisión 2026-12-15): los Datos Abiertos se publican
+   con la exportación `.xlsx` UTF-8. No hay `routes/api.php` ni Sanctum.
 9. Ubicaciones con **OpenStreetMap vía Leaflet** (no Google Maps).
 
 ## Arquitectura
 
-Monolito **Laravel + Inertia.js + React** (frontend interno) + **API REST
-pública de solo lectura** (Datos Abiertos) + **Blade puro solo para PDF**.
+Monolito **Laravel + Inertia.js + React** (frontend interno) + **Blade puro
+solo para PDF**.
 
-**No crear:** API para el frontend interno (Inertia ya lo resuelve),
-microservicios, ni edición directa de novedades.
+**No crear:** API (ni para el frontend interno, que lo resuelve Inertia, ni
+pública), microservicios, ni edición directa de novedades.
 
 ```
 Request → Route → Controller (fino) → Service (negocio) → Model/Eloquent → PostgreSQL
@@ -133,8 +137,7 @@ Detalle completo de carpetas y comunicación: **`docs/arquitectura.md`**.
 ## Stack
 
 Laravel (estable) · PHP 8.5 (≥ 8.5.12) · React + Inertia (Breeze; frontend en **TypeScript**
-estricto, solo `.ts`/`.tsx`, ver `docs/migracion-typescript.md`) · Sanctum (API pública,
-auth por token) · Leaflet + OpenStreetMap (react-leaflet) · **PostgreSQL** ·
+estricto, solo `.ts`/`.tsx`, ver `docs/migracion-typescript.md`) · Leaflet + OpenStreetMap (react-leaflet) · **PostgreSQL** ·
 Laravel Queues (driver database) + Supervisor · notificaciones por **Telegram Bot
 API** (gratuita; canal por defecto en producción) o WhatsApp Cloud API de Meta
 (no Twilio), elegible con `NOTIFICADOR_CANAL` · maatwebsite/laravel-excel (export `.xlsx` UTF-8) ·

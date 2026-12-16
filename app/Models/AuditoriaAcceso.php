@@ -81,7 +81,8 @@ class AuditoriaAcceso extends Model
     // Consulta del propio log (US-027).
     public const ACCION_AUDITORIA_CONSULTA = 'auditoria_consultada';
 
-    // Tokens de la API pública de Datos Abiertos.
+    // Tokens de la API pública (quitada el 2026-12-15): solo para leer los
+    // registros viejos del log; ya no se generan.
     public const ACCION_TOKEN_ALTA = 'token_api_emitido';
 
     public const ACCION_TOKEN_BAJA = 'token_api_revocado';

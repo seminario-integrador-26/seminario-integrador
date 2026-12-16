@@ -1,5 +1,8 @@
 # Rediseño: Libro de guardia, novedades internas y fin de los turnos
 
+> Nota 2026-12-15: la API pública `/api/v1` se quitó; lo que este documento
+> dice de ella queda como registro histórico.
+
 > Estado: **implementado** (2026-10-23), pasos 1 a 6, sin puntos abiertos.
 > Pedido del Centro de Monitoreo: las novedades internas (apertura y cierre de
 > turno, notas, erratas, otros) se registran en el libro y **se notifican por

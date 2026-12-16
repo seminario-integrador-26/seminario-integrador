@@ -90,7 +90,6 @@ MAIL_SCHEME=            # en lugar de MAIL_ENCRYPTION
       asociado → llega a Telegram y el detalle muestra la notificación enviada.
 - [ ] Registrar el Cierre de turno → Reportes → descargar el Libro de guardia en PDF.
 - [ ] Novedades → exportar `.xlsx`; Análisis y Mapa cargan.
-- [ ] API: `curl -H "Authorization: Bearer <token>" https://atalayavm.duckdns.org/api/v1/novedades`.
 
 Logs: `docker compose -f docker-compose.prod.yml logs --tail=100 app queue web`
 y `storage/logs/laravel.log` dentro del contenedor `app`.

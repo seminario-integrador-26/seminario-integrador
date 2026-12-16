@@ -11,17 +11,9 @@ frontend interno (Supervisor / Administrativo / Administrador de sistema) se sir
 **no existe una API interna** que el frontend consuma: el Controller pasa props
 directo a un componente React.
 
-Aparte, y solo para consumo externo (Datos Abiertos del Gobierno), existe una
-**API pública REST de solo lectura** bajo `/api/v1`. Son dos cosas distintas
-que conviven:
-
-| Frontend interno (Inertia) | API pública (`/api/v1`) |
-|---|---|
-| Supervisor, Administrativo, Administrador de sistema | Sistemas externos |
-| Lectura y escritura | Solo lectura |
-| Controllers en `Http/Controllers/` | Controllers en `Http/Controllers/Api/V1/` |
-| Devuelve `Inertia::render(...)` | Devuelve JSON |
-| Auth de sesión + roles spatie | Sanctum token (personal access token) |
+Tampoco hay **API pública**: la `/api/v1` de Datos Abiertos (Sanctum) se quitó
+el 2026-12-15 porque no se iba a usar; los Datos Abiertos se publican con la
+exportación `.xlsx` UTF-8. No hay `routes/api.php`.
 
 Además, **Blade puro** se usa **solo** para las plantillas que se convierten a
 PDF (`resources/views/reportes/`). El resto de la UI es React.
@@ -64,12 +56,6 @@ usuario recibió respuesta rápido.
   binding para recibir el registro), **no** con otros Controllers.
 - **Ojo:** no hay `edit`/`update`/`destroy` de novedades → las novedades son
   inmutables (se corrigen con Errata).
-
-### `app/Http/Controllers/Api/V1/`
-- **Rol:** API pública de solo lectura (JSON). Solo verbos GET.
-- **Habla con:** Services (los mismos que el frontend interno, si aplica) o
-  Models de solo lectura. Versionado en la carpeta `V1` para poder agregar `V2`
-  sin romper consumidores.
 
 ### `app/Services/`
 - **Rol:** el **cerebro**. Toda la lógica de negocio. Un Service = una
@@ -132,7 +118,6 @@ usuario recibió respuesta rápido.
 
 ### `routes/`
 - `web.php` — rutas Inertia autenticadas (Supervisor/Administrativo/Administrador de sistema), con roles.
-- `api.php` — API pública versionada `/api/v1`, solo lectura.
 
 ### `resources/js/` (frontend React + Inertia)
 - `Pages/` — una carpeta por módulo (`Novedades/`, `Errata/`, `Dashboard/`,

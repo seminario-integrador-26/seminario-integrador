@@ -1,7 +1,7 @@
 # DER — Diagrama Entidad-Relación
 
 Esquema PostgreSQL actual (migraciones hasta
-`2026_12_13_000002_renombrar_evento_a_novedad`). Se omiten las tablas
+`2026_12_15_000001_drop_personal_access_tokens_table`). Se omiten las tablas
 de infraestructura de Laravel (`cache`, `jobs`, `sessions`,
 `password_reset_tokens`, `failed_jobs`) y las de permisos finos de spatie
 (`permissions`, `role_has_permissions`, `model_has_permissions`).
@@ -19,7 +19,6 @@ erDiagram
     users |o--o{ auditoria_accesos : "genera"
     users ||--o{ model_has_roles : "tiene"
     roles ||--o{ model_has_roles : "asignado en"
-    users ||--o{ personal_access_tokens : "posee (API)"
 
     grupos_novedad ||--o{ tipos_novedad : "agrupa"
     tipos_novedad ||--o{ novedades : "clasifica"
@@ -59,16 +58,6 @@ erDiagram
         bigint role_id PK,FK
         string model_type PK
         bigint model_id PK,FK
-    }
-    personal_access_tokens {
-        bigint id PK
-        string tokenable_type
-        bigint tokenable_id FK
-        text name
-        string token UK
-        text abilities "nullable"
-        timestamp last_used_at "nullable"
-        timestamp expires_at "nullable"
     }
     auditoria_accesos {
         bigint id PK
@@ -193,11 +182,14 @@ Salvo `novedades` y `auditoria_accesos` (solo `created_at`) y las tablas de spat
   update y delete.
 - **Vista `novedades_vigentes`.** Misma forma que `novedades` con las correcciones de
   las erratas legadas (campo/valor, la última de cada campo) aplicadas; la
-  leen estadísticas, mapa, exportaciones y API.
+  leen estadísticas, mapa y exportaciones.
 - **Ubicación.** Con PM el barrio sale de `puntos_monitoreo.barrio_id`; sin PM
   se usan `novedades.barrio_id` + `direccion`.
 - **Alarmas comunitarias (2026-12-09).** Su tipo de PM tiene `activo = false`:
   sus PMs se ocultan en toda la app (global scope `tipo_activo` en
   `PuntoMonitoreo`), pero los datos se conservan.
+- **Sin API pública (2026-12-15).** Se quitó `/api/v1` y con ella Sanctum:
+  la tabla `personal_access_tokens` se borra en
+  `2026_12_15_000001_drop_personal_access_tokens_table`.
 - `parametros` es una tabla clave/valor de configuración, sin relaciones
   (expiración de sesión, intentos de login, bloqueo, `panel_dias`, etc.).

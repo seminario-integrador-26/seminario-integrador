@@ -97,8 +97,7 @@ DB_PASSWORD=tu_password_de_postgres
 php artisan migrate --seed
 ```
 
-Esto crea las tablas de base: `users`, `cache`, `jobs`,
-`personal_access_tokens` (Sanctum) y las de roles/permisos
+Esto crea las tablas de base: `users`, `cache`, `jobs` y las de roles/permisos
 (spatie/laravel-permission). El `--seed` además carga los **3 roles**
 (Supervisor, Administrativo, Administrador de sistema) y un **usuario de desarrollo por rol**
 (`supervisor@example.com`, `administrativo@example.com`, `administradordesistema@example.com`;

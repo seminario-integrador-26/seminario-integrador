@@ -26,7 +26,8 @@ notificación y consulta de novedades detectadas por el Centro de Monitoreo
   dashboards, y exporta. No administra usuarios ni tipos de novedad.
 - **Administrador de sistema** — todo lo del Administrativo más la gestión de usuarios/roles
   y tipos de novedad.
-- **Sistemas externos** (Gobierno Abierto) — consumen la API pública.
+- ~~**Sistemas externos** (Gobierno Abierto) — consumen la API pública.~~
+  Sin API desde 2026-12-15: reciben el `.xlsx` de Datos Abiertos.
 
 ## Clasificación de novedades
 

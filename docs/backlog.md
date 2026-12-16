@@ -29,7 +29,7 @@ están en **Desvíos respecto del doc** y el avance real en **Estado**.
   **cualquier turno**, incluso de otros supervisores (auditado).
 - **Notificaciones:** no se siembran correspondencias; el Admin de sistema arma
   la matriz cuando haya grupos reales. Reenvío de fallidas: cualquier Supervisor.
-- **API pública:** campos actuales OK (sin descripción ni autor).
+- **API pública:** ~~campos actuales OK~~ — quitada el 2026-12-15 (no se usa).
 - **Cierre de turno:** novedades pendientes opcionales.
 - **Usuarios:** al blanquear la clave (y al resetearla por email) se limpia el
   bloqueo de la cuenta; nadie le quita el rol Administrador de sistema a otro
@@ -108,10 +108,10 @@ Leyenda: ✅ hecho · 🟡 parcial · ⬜ no empezado (solo stubs o nada)
 
 Fuera del backlog pero en CLAUDE.md: **fe de errata** ✅ (Supervisor, sobre cualquier novedad; es una novedad de tipo Errata que referencia a la corregida, desde 2026-12-13 sin tabla aparte; desde 2026-10-23 registra
 solo el motivo con los datos de la novedad bloqueados, historial en el detalle, auditada; consulta, estadísticas,
-análisis, panel, mapa, Excel y API leen los valores vigentes desde la vista
-`novedades_vigentes` (`Novedad::vigentes()`), también el Libro de guardia en PDF) y **API
-pública `/api/v1`** ✅ (Sanctum, solo lectura, novedades + estadísticas, sin datos
-personales; ver `docs/api.md`).
+análisis, panel, mapa y Excel leen los valores vigentes desde la vista
+`novedades_vigentes` (`Novedad::vigentes()`), también el Libro de guardia en PDF). La **API
+pública `/api/v1`** se quitó el 2026-12-15 (no se usa): sin Sanctum, sin
+pantalla ni comando de tokens, y la tabla `personal_access_tokens` se borra.
 
 ---
 

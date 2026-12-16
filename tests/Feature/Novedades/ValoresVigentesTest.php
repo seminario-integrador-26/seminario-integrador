@@ -13,11 +13,10 @@ use Database\Seeders\TipoNovedadSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
- * Decisión del equipo (2026-10-15): estadísticas, análisis, mapa, Excel, API
+ * Decisión del equipo (2026-10-15): estadísticas, análisis, mapa, Excel
  * y la consulta de novedades usan los valores CORREGIDOS por fe de errata
  * (vista novedades_vigentes); el original en `novedades` no cambia.
  */
@@ -132,21 +131,5 @@ class ValoresVigentesTest extends TestCase
             ->get(route('reportes.novedades.planilla', ['formato' => 'xlsx', 'desde' => '2026-10-01', 'hasta' => '2026-10-19']))
             ->assertOk()
             ->assertHeader('X-Cantidad-Novedades', '1');
-    }
-
-    public function test_la_api_publica_devuelve_el_valor_corregido(): void
-    {
-        Sanctum::actingAs(User::factory()->create(), ['datos-abiertos:leer']);
-
-        $this->getJson('/api/v1/novedades')
-            ->assertOk()
-            ->assertJsonPath('data.0.fecha', '2026-10-02')
-            ->assertJsonPath('data.0.tipo', 'Ruidos')
-            ->assertJsonPath('data.0.punto_monitoreo.codigo', 'PM-P-001')
-            ->assertJsonPath('data.0.corregido', true);
-
-        $this->getJson("/api/v1/novedades/{$this->novedad->id}")
-            ->assertOk()
-            ->assertJsonPath('data.tipo', 'Ruidos');
     }
 }

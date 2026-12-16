@@ -22,7 +22,8 @@
 - **RF6** — Estadísticas mensuales y anuales por tipo y por ubicación.
 - **RF7** — Exportación a `.xlsx` (datos abiertos) y PDF (reporte de turno).
 - **RF8** — Dashboards (Recharts) — visibles para Administrativo y Administrador de sistema.
-- **RF9** — API pública de solo lectura, versionada, para Datos Abiertos.
+- ~~**RF9** — API pública de solo lectura, versionada, para Datos Abiertos.~~
+  Fuera de alcance (2026-12-15): se cubre con el `.xlsx` de RF7.
 - **RF10** — Visualización de ubicaciones en mapa (Leaflet + OpenStreetMap).
 
 <!-- TODO: numerar y detallar criterios de aceptación de cada RF con el equipo -->
@@ -31,7 +32,7 @@
 
 - **RNF1** — Roles: Supervisor, Administrativo y Administrador de sistema (spatie), sólo esos tres.
 - **RNF2** — Notificaciones desacopladas (cola) para no bloquear el registro.
-- **RNF3** — API pública actualizada "minuto a minuto".
+- ~~**RNF3** — API pública actualizada "minuto a minuto".~~ Sin API (2026-12-15).
 - **RNF4** — Alta disponibilidad / Zero Downtime: el centro no frena;
   mantenimientos y migraciones sin baja de servicio o con protocolo de contingencia.
 - **RNF5** — Reporte de turno (Libro de Guardia digital) exportado en **PDF/A**

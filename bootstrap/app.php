@@ -7,7 +7,6 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
-use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
@@ -16,7 +15,6 @@ use Symfony\Component\HttpFoundation\Response;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
-        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -44,13 +42,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
-            // Habilidades de los tokens de Sanctum (API pública /api/v1).
-            'abilities' => CheckAbilities::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request) => $request->expectsJson(),
         );
 
         // 419 (token CSRF vencido): pasa cuando una pantalla quedó abierta más
@@ -59,7 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // un modal), se vuelve a la pantalla con un aviso; esa respuesta ya trae
         // una sesión nueva, así que el reintento funciona.
         $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
-            if ($response->getStatusCode() === 419 && ! $request->is('api/*') && ! $request->expectsJson()) {
+            if ($response->getStatusCode() === 419 && ! $request->expectsJson()) {
                 return back()->with('error', 'La sesión había expirado por inactividad. Volvé a intentarlo.');
             }
 
