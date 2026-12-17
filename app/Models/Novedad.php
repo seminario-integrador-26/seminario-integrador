@@ -157,7 +157,7 @@ class Novedad extends Model
     public function guardia(): ?string
     {
         $partes = array_filter([
-            self::FRANJAS[$this->franja] ?? null,
+            $this->franja !== null ? (self::FRANJAS[$this->franja] ?? null) : null,
             $this->grupo_guardia ? "Grupo {$this->grupo_guardia}" : null,
         ]);
 

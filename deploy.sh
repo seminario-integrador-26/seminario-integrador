@@ -35,8 +35,14 @@ cd "$(dirname "$0")"
 COMPOSE="docker compose -f docker-compose.prod.yml"
 DB_CONTAINER="seminario-db-1"
 
-echo "==> [1/9] git pull"
-git pull --ff-only
+# El pull puede cambiar este mismo archivo, y bash lo lee mientras lo ejecuta:
+# después del pull se relanza la versión nueva (así se cortó el deploy del
+# 2026-12-16, corriendo el loop viejo con TipoEventoSeeder).
+if [ "${1:-}" != "--ya-actualizado" ]; then
+    echo "==> [1/9] git pull"
+    git pull --ff-only
+    exec ./deploy.sh --ya-actualizado
+fi
 
 echo "==> [2/9] build de imágenes"
 # --pull: las bases usan tag de rama (php:8.5-fpm-alpine, node:24-alpine) y
@@ -71,6 +77,9 @@ echo "==> [7/9] cacheando config/rutas/vistas"
 $COMPOSE exec -T app php artisan config:cache
 $COMPOSE exec -T app php artisan route:cache
 $COMPOSE exec -T app php artisan view:cache
+# Los artisan de arriba corren como root: si crean laravel.log (o lo rotan),
+# php-fpm (www-data) ya no puede escribirlo y cualquier Log:: termina en 500.
+$COMPOSE exec -T app chown -R www-data:www-data storage bootstrap/cache
 
 echo "==> [8/9] reiniciando web (re-resolver IP del app)"
 $COMPOSE restart web queue
