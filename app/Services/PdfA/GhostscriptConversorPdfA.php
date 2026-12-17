@@ -28,6 +28,7 @@ class GhostscriptConversorPdfA implements ConversorPdfAInterface
      */
     private const PERFILES_ICC = [
         '/usr/share/ghostscript/*/iccprofiles/srgb.icc',
+        '/usr/share/ghostscript/iccprofiles/srgb.icc', // Alpine (imagen de prod)
         '/usr/local/share/ghostscript/*/iccprofiles/srgb.icc',
         '/opt/homebrew/share/ghostscript/*/iccprofiles/srgb.icc',
     ];
@@ -89,6 +90,12 @@ class GhostscriptConversorPdfA implements ConversorPdfAInterface
             if ($encontrados !== []) {
                 return $encontrados[0];
             }
+        }
+
+        // Respaldo: el perfil sRGB que trae dompdf (siempre está en vendor).
+        $dompdf = base_path('vendor/dompdf/dompdf/lib/res/sRGB2014.icc');
+        if (is_readable($dompdf)) {
+            return $dompdf;
         }
 
         throw new RuntimeException('No se encontró el perfil ICC sRGB de Ghostscript: instalar ghostscript o configurar PDFA_PERFIL_ICC.');
